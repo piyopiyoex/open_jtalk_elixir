@@ -16,13 +16,13 @@ jobs:
     env:
       MIX_ENV: lint
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: erlef/setup-beam@v1
         with:
           elixir-version: '1.19'
           otp-version: '28'
       - name: Mix cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             ~/.mix
@@ -63,7 +63,7 @@ jobs:
       OPENJTALK_BUNDLE_ASSETS: "1"  # ensure dic/voice exist for tests
       OPENJTALK_FULL_STATIC: "0"    # avoid static link on CI
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install build tools (Linux)
         if: runner.os == 'Linux'
         run: |
@@ -75,7 +75,7 @@ jobs:
           elixir-version: ${{ matrix.elixir }}
           otp-version: ${{ matrix.otp }}
       - name: Cache mix
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             ~/.mix
@@ -96,7 +96,7 @@ jobs:
       OPENJTALK_BUNDLE_ASSETS: "0"
       OPENJTALK_FULL_STATIC: "0"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install cross toolchain & build utils
         run: |
           sudo apt-get update
@@ -108,7 +108,7 @@ jobs:
           elixir-version: '1.19'
           otp-version: '28'
       - name: Cache mix
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             ~/.mix
@@ -143,7 +143,7 @@ jobs:
     env:
       MIX_ENV: docs
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install build tools
         run: |
           sudo apt-get update
