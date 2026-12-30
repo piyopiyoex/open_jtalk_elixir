@@ -17,12 +17,10 @@ SCRIPT_DIR := $(abspath $(CURDIR)/scripts)
 VENDOR_DIR := $(abspath $(CURDIR)/vendor)
 
 # Pinned source archives downloaded and verified during the first build
-MECAB_TGZ := $(VENDOR_DIR)/mecab-0.996.tar.gz
 HTS_TGZ   := $(VENDOR_DIR)/hts_engine_API-1.10.tar.gz
 OJT_TGZ   := $(VENDOR_DIR)/open_jtalk-1.11.tar.gz
 
 # Fixed extracted source locations (we assume the top-level dir names)
-MECAB_SRC := $(OBJ_VENDOR)/mecab/mecab-0.996
 HTS_SRC   := $(OBJ_VENDOR)/hts_engine/hts_engine_API-1.10
 OJT_SRC   := $(OBJ_VENDOR)/open_jtalk/open_jtalk-1.11
 
@@ -96,7 +94,6 @@ CONFIG_SUB ?= $(CURDIR)/vendor/config/config.sub
 # Verified vendor readiness check (used as an order-only prerequisite)
 # ------------------------------------------------------------------------------
 NATIVE_VENDOR_PAYLOADS := \
-  $(MECAB_TGZ) \
   $(HTS_TGZ) \
   $(OJT_TGZ)
 
@@ -110,7 +107,6 @@ NATIVE_BUILD_INPUTS := \
   $(SCRIPT_DIR)/common.sh \
   $(VENDOR_DIR)/config/config.sub \
   $(VENDOR_DIR)/config/config.guess \
-  $(MECAB_TGZ) \
   $(HTS_TGZ) \
   $(OJT_TGZ)
 
@@ -159,8 +155,8 @@ $(PRIV_DIR)/bin/open_jtalk: $(NATIVE_BUILD_INPUTS) | $(OBJ_DIR) $(PRIV_DIR)/bin 
 	+@echo "Building Open JTalk"; \
 	  rm -rf "$(OBJ_VENDOR)" "$(OJT_DEPS_PREFIX)" "$(OJT_PREFIX)"; \
 	  OBJ_DIR="$(OBJ_DIR)" OBJ_VENDOR="$(OBJ_VENDOR)" \
-	  MECAB_TGZ="$(MECAB_TGZ)" HTS_TGZ="$(HTS_TGZ)" OJT_TGZ="$(OJT_TGZ)" \
-	  MECAB_SRC="$(MECAB_SRC)" HTS_SRC="$(HTS_SRC)" OJT_SRC="$(OJT_SRC)" \
+	  HTS_TGZ="$(HTS_TGZ)" OJT_TGZ="$(OJT_TGZ)" \
+	  HTS_SRC="$(HTS_SRC)" OJT_SRC="$(OJT_SRC)" \
 	  OJT_DEPS_PREFIX="$(OJT_DEPS_PREFIX)" OJT_PREFIX="$(OJT_PREFIX)" HOST="$(HOST_NORM)" \
 	  CC="$(CC)" CXX="$(CXX)" AR="$(AR)" RANLIB="$(RANLIB)" STRIP_BIN="$(STRIP)" \
 	  CONFIG_SUB="$(CONFIG_SUB)" EXTRA_CPPFLAGS="$(EXTRA_CPPFLAGS)" EXTRA_LDFLAGS="$(EXTRA_LDFLAGS)" \

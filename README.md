@@ -46,6 +46,8 @@ requirements and the complete build flow.
 
 ## Quick start
 
+合成には空白だけの文字列を除く UTF-8 の 1 行を渡します。改行、NUL、不正な UTF-8 は `{:error, :invalid_text}`、1022 バイト超または印字可能な ASCII を 1 文字 3 バイトと数えて 1023 バイト超の場合は `{:error, :text_too_long}` を返します。長文は文ごとに分けてください。
+
 Speak text through an available system audio player:
 
 ```elixir
@@ -145,7 +147,7 @@ build may download these pinned third-party components:
 
 - [Open JTalk 1.11](http://open-jtalk.sourceforge.net/) - Modified BSD
 - [HTS Engine API 1.10](http://hts-engine.sourceforge.net/) - Modified BSD
-- [MeCab 0.996](https://taku910.github.io/mecab/) - GPL, LGPL, or BSD; used
+- [MeCab（Open JTalk 同梱版）](https://taku910.github.io/mecab/) - GPL, LGPL, or BSD; used
   under the BSD terms
 - [Open JTalk Dictionary 1.11](https://sourceforge.net/projects/open-jtalk/files/Dictionary/)
   - BSD-style license by NAIST

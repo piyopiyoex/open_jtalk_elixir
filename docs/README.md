@@ -41,3 +41,11 @@ docs/
     |-- README.md
     `-- NNNN-decision-title.md
 ```
+
+## 開発と検証
+
+- [開発の手順](../CONTRIBUTING.md)
+- [CI の確認範囲](ci.md)
+- [配布物の確認](license-compliance.md)
+- [ホストでの合成検証](worklog/synthesis.md)
+- [Nerves 実機での再生例](../examples/nerves/speak.exs)

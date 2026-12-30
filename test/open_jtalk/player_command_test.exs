@@ -43,23 +43,28 @@ defmodule OpenJTalk.PlayerCommandTest do
              Player.play_wav_file("/tmp/example.wav")
   end
 
-  test "stdin playback sends WAV bytes through the command runner" do
-    wav = ["RIFF", <<1, 2, 3>>]
-
-    assert :ok = Player.play_wav_binary(wav, playback_mode: :stdin)
-
-    assert_received {:cmd, "aplay", ["-q", "-"], opts}
-    assert Keyword.fetch!(opts, :stdin) == IO.iodata_to_binary(wav)
+  test "再生モードにかかわらず一度だけファイルを再生し、削除する" do
+    for mode <- [:auto, :file, :stdin] do
+      assert :ok = Player.play_wav_binary(["RIFF", <<1>>], playback_mode: mode)
+      assert_received {:cmd, "aplay", ["-q", path], opts}
+      refute Keyword.has_key?(opts, :stdin)
+      refute File.exists?(path)
+      refute_received {:cmd, _, _, _}
+    end
   end
 
-  test "unsupported stdin falls back to a cleaned-up temporary file" do
-    Process.put(:command_results, [:argument_error, {"", 0}])
+  test "標準ランナーで合成した WAV を再生後に削除する", %{tmp_dir: dir} do
+    Application.delete_env(:open_jtalk_elixir, :command_runner)
+    log = Path.join(dir, "played")
 
-    assert :ok = Player.play_wav_binary("RIFFdata", playback_mode: :stdin)
+    File.write!(Path.join(dir, "aplay"), """
+    #!/bin/sh
+    test -s "$2" || exit 1
+    echo "$2" >> "#{log}"
+    """)
 
-    assert_received {:cmd, "aplay", ["-q", "-"], _opts}
-    assert_received {:cmd, "aplay", ["-q", path], opts}
-    refute Keyword.has_key?(opts, :stdin)
+    assert :ok = OpenJTalk.say("こんにちは")
+    [path] = String.split(File.read!(log), "\n", trim: true)
     refute File.exists?(path)
   end
 
@@ -68,10 +73,6 @@ defmodule OpenJTalk.PlayerCommandTest do
       send(self(), {:cmd, command, args, opts})
 
       case Process.get(:command_results, []) do
-        [:argument_error | rest] ->
-          Process.put(:command_results, rest)
-          raise ArgumentError, "stdin is unsupported"
-
         [result | rest] ->
           Process.put(:command_results, rest)
           result

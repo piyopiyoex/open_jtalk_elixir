@@ -21,6 +21,13 @@ defmodule OpenJTalk.WavTest do
     assert :binary.last(merged) == 0
   end
 
+  test "無効なチャンネル数、サンプルレート、不完全なフレームを拒否する" do
+    for opts <- [[channels: 0], [sample_rate: 0], [bits_per_sample: 16]] do
+      assert {:error, :inconsistent_format} =
+               OpenJTalk.Wav.concat_binaries([pcm_wav(<<1>>, opts)])
+    end
+  end
+
   defp mk_wav!(text) do
     {:ok, wav} = OpenJTalk.to_wav_binary(text)
     wav
@@ -96,25 +103,20 @@ defmodule OpenJTalk.WavTest do
   end
 
   @tag :audio
-  test "concatenated WAV can be played (stdin preferred, file fallback)", %{tmp_dir: tmp} do
+  test "concatenated WAV can be played", %{tmp_dir: tmp} do
     a = mk_wav!("これは一つ目。")
     b = mk_wav!("これは二つ目。")
     c = mk_wav!("これは三つ目。")
     assert {:ok, merged} = OpenJTalk.Wav.concat_binaries([a, b, c])
     assert <<"RIFF", _::binary>> = merged
 
-    cond do
-      OpenJTalk.Player.stdin_available?() ->
-        assert :ok = OpenJTalk.play_wav_binary(merged, playback_mode: :stdin)
-
-      OpenJTalk.Player.available?() ->
-        path = Path.join(tmp, "merged_play.wav")
-        :ok = File.write(path, merged)
-        assert :ok = OpenJTalk.play_wav_file(path)
-
-      true ->
-        IO.puts("⚠️  No audio player available; skipping concatenated playback test.")
-        assert true
+    if OpenJTalk.Player.available?() do
+      path = Path.join(tmp, "merged_play.wav")
+      :ok = File.write(path, merged)
+      assert :ok = OpenJTalk.play_wav_file(path)
+    else
+      IO.puts("⚠️  No audio player available; skipping concatenated playback test.")
+      assert true
     end
   end
 

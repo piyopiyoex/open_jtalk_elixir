@@ -2,23 +2,12 @@ defmodule OpenJTalk.Options do
   @moduledoc false
   # Shared option validation and normalization for synthesis and playback.
 
-  @allowed_keys [
-    :timbre,
-    :pitch_shift,
-    :rate,
-    :gain,
-    :voice,
-    :dictionary,
-    :timeout,
-    :playback_mode,
-    :out
-  ]
-
   @playback_modes [:auto, :file, :stdin]
   @default_timeout 20_000
 
   @synth_keys [:timbre, :pitch_shift, :rate, :gain, :voice, :dictionary, :timeout]
   @player_keys [:timeout, :playback_mode]
+  @allowed_keys Enum.uniq([:out | @synth_keys ++ @player_keys])
   @context_keys %{
     synth: @synth_keys,
     wav_file: [:out | @synth_keys],
@@ -49,10 +38,6 @@ defmodule OpenJTalk.Options do
     check_allowed_keys!(opts, Map.fetch!(@context_keys, context), context)
     opts
   end
-
-  @doc "Return the requested playback mode, defaulting to `:auto`."
-  @spec playback_mode(keyword()) :: OpenJTalk.playback_mode()
-  def playback_mode(opts), do: Keyword.get(opts, :playback_mode, :auto)
 
   @doc "Normalize a timeout value to the default when it is absent or invalid."
   @spec normalize_timeout(term()) :: pos_integer()

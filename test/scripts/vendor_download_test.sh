@@ -141,7 +141,7 @@ fetch_artifact() {
 prepare_native_sources
 assert_contains "open_jtalk-1.11.tar.gz" "$FETCH_LOG"
 assert_contains "hts_engine_API-1.10.tar.gz" "$FETCH_LOG"
-assert_contains "mecab-0.996.tar.gz" "$FETCH_LOG"
+assert_not_contains "mecab-0.996.tar.gz" "$FETCH_LOG"
 assert_not_contains "open_jtalk_dic_utf_8-1.11.tar.gz" "$FETCH_LOG"
 assert_not_contains "MMDAgent_Example-1.8.zip" "$FETCH_LOG"
 

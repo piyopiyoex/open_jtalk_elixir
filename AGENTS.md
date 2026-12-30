@@ -32,4 +32,4 @@
 
 ## 公開 API とドキュメント
 
-公開 API の変更時は `docs/reference.md`、`docs/implementation-status.md`、テスト、`CHANGELOG.md` を確認し、利用者が必要とする関数・命令・引数・エラーの説明を更新してください。利用者向け文書は LovyanGFX Elixir 単体で完結させ、内部実装や他プロジェクトとの関係を説明に持ち込まないでください。設計経緯は ADR / worklog に記録します。
+公開 API の変更時は `README.md`、公開モジュールの ExDoc、テスト、`CHANGELOG.md` を確認し、利用者が必要とする関数・命令・引数・エラーの説明を更新してください。利用者向け文書は open_jtalk_elixir 単体で完結させ、内部実装や他プロジェクトとの関係を説明に持ち込まないでください。設計経緯は ADR / worklog に記録します。

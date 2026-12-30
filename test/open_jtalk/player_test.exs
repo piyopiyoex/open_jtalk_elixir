@@ -14,12 +14,12 @@ defmodule OpenJTalk.PlayerTest do
   end
 
   @tag :audio
-  test "play_wav_binary/2 streams WAV bytes over stdin when a stdin-capable player exists" do
-    if OpenJTalk.Player.stdin_available?() do
-      assert {:ok, wav} = OpenJTalk.to_wav_binary("これは標準入力経由の再生テストです。")
+  test "play_wav_binary/2 accepts the legacy stdin mode" do
+    if OpenJTalk.Player.available?() do
+      assert {:ok, wav} = OpenJTalk.to_wav_binary("これはファイル経由の再生テストです。")
       assert :ok = OpenJTalk.play_wav_binary(wav, playback_mode: :stdin)
     else
-      IO.puts("⚠️ No stdin-capable audio player available; skipping stdin playback test.")
+      IO.puts("⚠️ No audio player available; skipping stdin playback test.")
       :ok
     end
   end

@@ -45,6 +45,10 @@ defmodule OpenJTalk do
                * `{:binary_missing, paths}`, `{:dictionary_missing, path}`, or
                  `{:voice_missing, path}` when a required component cannot be resolved;
                * `{:open_jtalk_exit, status, output}` when synthesis fails;
+               * `:invalid_text` は不正な UTF-8、空白のみ、改行、NUL を含む入力、
+                 `:text_too_long` は 1022 バイトまたは ASCII 全角換算で 1023 バイトを超える入力を示します。
+               * `:invalid_wav` は出力の欠損または破損、`:no_tmp_dir` は一時ディレクトリの
+                 不在を示します。ファイル操作の失敗時は OS のエラー理由を返します。
                * `:no_player_found` or `{:player_failed, status, output}` when playback
                  fails.
 
@@ -68,9 +72,8 @@ defmodule OpenJTalk do
   @typedoc """
   Audio playback mode:
 
-    * `:auto`  — prefer stdin when available; otherwise fall back to file playback
-    * `:file`  — always use file-based playback
-    * `:stdin` — stream WAV bytes via stdin (diskless); falls back to file if unsupported
+    * `:auto` と `:file` はファイル経由で再生します。
+    * `:stdin` は互換性のため受け付け、同じくファイルを使用します。
   """
   @type playback_mode :: :auto | :file | :stdin
 
@@ -110,8 +113,7 @@ defmodule OpenJTalk do
   @typedoc "Options accepted by `say/2` (synthesis + playback)."
   @type say_option :: player_option() | synth_option()
 
-  @synth_option_keys [:timbre, :pitch_shift, :rate, :gain, :voice, :dictionary, :timeout]
-  @player_option_keys [:timeout, :playback_mode]
+  alias OpenJTalk.{Options, Player, Synth, Tempfile}
 
   @typedoc "Entry describing a component path and where it came from."
   @type info_entry :: %{path: String.t() | nil, source: :env | :bundled | :system | :none}
@@ -140,7 +142,7 @@ defmodule OpenJTalk do
   Returns the original `opts` on success.
   """
   @spec validate_options!(keyword) :: keyword
-  def validate_options!(opts), do: OpenJTalk.Options.validate!(opts)
+  def validate_options!(opts), do: Options.validate!(opts)
 
   @doc """
   Synthesize `text` to a WAV file.
@@ -148,25 +150,37 @@ defmodule OpenJTalk do
   `:out` sets the destination path. Without it, a unique path is created in
   the system temporary directory.
 
+  出力先と同じディレクトリで合成し、検証後にファイルを置き換えます。
+  ディレクトリへの書き込み権限が必要です。既存ファイルの権限は引き継ぎません。
+  シンボリックリンクなど通常ファイル以外には `{:error, :invalid_destination}` を返します。
+
   ## Example
 
       {:ok, path} = OpenJTalk.to_wav_file("こんにちは", out: "/tmp/greeting.wav")
   """
   @spec to_wav_file(binary, [wav_file_option()]) :: {:ok, Path.t()} | {:error, term()}
   def to_wav_file(text, opts \\ []) when is_binary(text) do
-    opts = OpenJTalk.Options.validate_for!(opts, :wav_file)
-    out = opts[:out] || OpenJTalk.Tempfile.tmp_path("wav")
+    opts = Options.validate_for!(opts, :wav_file)
+    out = opts[:out]
+    dir = if out, do: Path.dirname(out), else: System.tmp_dir()
 
-    with {:ok, argv} <- OpenJTalk.Synth.args(out, opts),
-         {:ok, txt, cleanup} <- OpenJTalk.Tempfile.write_tmp_text(text) do
-      try do
-        case OpenJTalk.Synth.run(argv ++ [txt], opts[:timeout]) do
-          {:ok, _out} -> {:ok, out}
-          {:error, _} = e -> e
-        end
-      after
-        cleanup.()
+    Tempfile.with_tmp_path("wav", dir, fn tmp ->
+      destination = out || String.replace_suffix(tmp, ".wav", "-output.wav")
+
+      with :ok <- check_destination(destination),
+           :ok <- Synth.write(text, tmp, opts),
+           :ok <- File.rename(tmp, destination) do
+        {:ok, destination}
       end
+    end)
+  end
+
+  defp check_destination(path) do
+    case File.lstat(path) do
+      {:error, :enoent} -> :ok
+      {:ok, %{type: :regular}} -> :ok
+      {:ok, _} -> {:error, :invalid_destination}
+      {:error, _} = error -> error
     end
   end
 
@@ -179,44 +193,35 @@ defmodule OpenJTalk do
   """
   @spec to_wav_binary(binary, [synth_option()]) :: {:ok, binary} | {:error, term()}
   def to_wav_binary(text, opts \\ []) when is_binary(text) do
-    opts = OpenJTalk.Options.validate_for!(opts, :synth)
+    opts = Options.validate_for!(opts, :synth)
 
-    OpenJTalk.Tempfile.with_tmp_path("wav", fn tmp ->
-      with {:ok, _path} <- to_wav_file(text, Keyword.put(opts, :out, tmp)),
-           {:ok, bin} <- File.read(tmp) do
-        {:ok, bin}
-      else
-        {:error, _} = e -> e
-      end
+    Tempfile.with_tmp_path("wav", fn tmp ->
+      with :ok <- Synth.write(text, tmp, opts), do: File.read(tmp)
     end)
   end
 
   @doc """
   Play RIFF/WAV bytes already in memory.
 
-  `:auto` and `:stdin` stream to a stdin-capable player when possible and fall
-  back to a temporary file when stdin playback is unavailable. `:file` always
-  uses a temporary file.
+  再生中のみ一時ファイルを使用します。
   """
   @spec play_wav_binary(iodata(), [player_option()]) :: :ok | {:error, term()}
   def play_wav_binary(wav_bytes, opts \\ []) do
-    _ = OpenJTalk.Options.validate_for!(opts, :player)
-    OpenJTalk.Player.play_wav_binary(wav_bytes, opts)
+    _ = Options.validate_for!(opts, :player)
+    Player.play_wav_binary(wav_bytes, opts)
   end
 
   @doc "Play a WAV from a file path. See `play_wav_binary/2` for options."
   @spec play_wav_file(Path.t(), [player_option()]) :: :ok | {:error, term()}
   def play_wav_file(path, opts \\ []) do
-    _ = OpenJTalk.Options.validate_for!(opts, :player)
-    OpenJTalk.Player.play_wav_file(path, opts)
+    _ = Options.validate_for!(opts, :player)
+    Player.play_wav_file(path, opts)
   end
 
   @doc """
   Synthesize `text` with Open JTalk and play it.
 
-  The default `:auto` playback mode tries stdin first, then falls back to file
-  playback. The generated WAV is not retained; use `to_wav_file/2` followed by
-  `play_wav_file/2` when a persistent output file is required.
+  合成した一時 WAV ファイルを再生し、終了時に削除します。
 
   ## Example
 
@@ -224,31 +229,12 @@ defmodule OpenJTalk do
   """
   @spec say(binary, [say_option()]) :: :ok | {:error, term()}
   def say(text, opts \\ []) do
-    opts = OpenJTalk.Options.validate_for!(opts, :say)
-    mode = OpenJTalk.Options.playback_mode(opts)
-    do_say(text, mode, opts)
-  end
+    opts = Options.validate_for!(opts, :say)
 
-  defp do_say(text, :stdin, opts) do
-    with {:ok, wav} <- to_wav_binary(text, synth_options(opts)) do
-      OpenJTalk.Player.play_wav_binary(wav, player_options(opts))
-    end
-  end
-
-  defp do_say(text, :file, opts) do
-    OpenJTalk.Tempfile.with_tmp_path("wav", fn out ->
-      case to_wav_file(text, opts |> synth_options() |> Keyword.put_new(:out, out)) do
-        {:ok, path} -> OpenJTalk.Player.play_wav_file(path, player_options(opts))
-        {:error, _} = e -> e
-      end
+    Tempfile.with_tmp_path("wav", fn tmp ->
+      with :ok <- Synth.write(text, tmp, opts), do: Player.play_wav_file(tmp, opts)
     end)
   end
-
-  # :auto prefers stdin path (Player will fall back to file internally as needed)
-  defp do_say(text, :auto, opts), do: do_say(text, :stdin, opts)
-
-  defp synth_options(opts), do: Keyword.take(opts, @synth_option_keys)
-  defp player_options(opts), do: Keyword.take(opts, @player_option_keys)
 
   @doc """
   Return the resolved executable, dictionary, voice, and audio player.
