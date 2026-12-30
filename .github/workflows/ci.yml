@@ -87,6 +87,8 @@ jobs:
       - run: mix deps.get
       - run: mix compile
       - run: mix test
+      - name: Verify the CLI build skips dictionary generation
+        run: test -z "$(find _build -path '*/mecab-naist-jdic/sys.dic' -print -quit)"
 
   cross-rpi4:
     name: cross rpi4 (aarch64)

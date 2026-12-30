@@ -11,6 +11,7 @@
 
 ### Native builds and packaging
 
+- CLI のビルドでは辞書の生成を省略し、クロスコンパイル時にターゲット用のコマンドをホストで実行しないようにしました。
 - Resolve vendor archives from verified package-local files, an explicit local
   cache, and ordered download candidates.
 - Add default Debian fallbacks for Open JTalk and HTS Engine and configurable
