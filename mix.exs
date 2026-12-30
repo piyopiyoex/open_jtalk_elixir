@@ -88,9 +88,18 @@ defmodule OpenJtalkElixir.MixProject do
         "docs/nerves.md",
         "CHANGELOG*",
         "README*",
-        "LICENSE*"
+        "LICENSE",
+        "LICENSES",
+        "NOTICE",
+        "REUSE.toml"
       ],
-      licenses: ["Apache-2.0"],
+      licenses: [
+        "Apache-2.0",
+        "BSD-3-Clause",
+        "CC-BY-4.0",
+        "CC0-1.0",
+        "GPL-3.0-or-later"
+      ],
       links: %{
         "GitHub" => @source_url,
         "Open JTalk" => "http://open-jtalk.sourceforge.net/",

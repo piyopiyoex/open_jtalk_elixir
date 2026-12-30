@@ -1,0 +1,81 @@
+version = 1
+
+# ライブラリ、ビルド処理、テスト、実行例
+[[annotations]]
+path = [
+  "lib/**.ex", "test/**.exs",
+  "examples/nerves/*.exs", "Makefile", "scripts/*.sh", "test/scripts/*.sh"
+]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2025-2026 open_jtalk_elixir contributors"
+SPDX-License-Identifier = "Apache-2.0"
+
+# 文書と解説用ノートブック
+[[annotations]]
+path = ["*.md", "docs/**.md", "notebooks/*.md"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2025-2026 open_jtalk_elixir contributors"
+SPDX-License-Identifier = "CC-BY-4.0"
+
+# 設定とプロジェクトのメタデータ
+[[annotations]]
+path = [
+  ".credo.exs", ".formatter.exs", ".gitignore", ".github/workflows/ci.yml",
+  "mix.exs", "mix.lock", "justfile", "REUSE.toml"
+]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "NONE"
+SPDX-License-Identifier = "CC0-1.0"
+
+# プロジェクトのメタデータと、転載した各配布元の BSD 条件を併記する。
+[[annotations]]
+path = "NOTICE"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2025-2026 open_jtalk_elixir contributors"
+SPDX-License-Identifier = "CC0-1.0 AND BSD-3-Clause"
+
+# 上流の GNU config スクリプト
+[[annotations]]
+path = ["vendor/config/config.guess", "vendor/config/config.sub"]
+precedence = "override"
+SPDX-FileCopyrightText = "1992-2025 Free Software Foundation, Inc."
+SPDX-License-Identifier = "GPL-3.0-or-later WITH Autoconf-exception-generic-3.0"
+
+# アーカイブ内の個別の著作権表示と配布条件は各配布元の原文を参照。
+[[annotations]]
+path = "vendor/hts_engine_API-1.10.tar.gz"
+precedence = "override"
+SPDX-FileCopyrightText = [
+  "2001-2015 Nagoya Institute of Technology",
+  "2001-2008 Tokyo Institute of Technology"
+]
+SPDX-License-Identifier = "BSD-3-Clause"
+
+[[annotations]]
+path = "vendor/open_jtalk-1.11.tar.gz"
+precedence = "override"
+SPDX-FileCopyrightText = [
+  "2008-2016 Nagoya Institute of Technology",
+  "2001-2008 Taku Kudo",
+  "2004-2008 Nippon Telegraph and Telephone Corporation",
+  "2009 Nara Institute of Science and Technology, Japan",
+  "2011-2017 The UniDic Consortium"
+]
+SPDX-License-Identifier = "BSD-3-Clause"
+
+[[annotations]]
+path = "vendor/open_jtalk_dic_utf_8-1.11.tar.gz"
+precedence = "override"
+SPDX-FileCopyrightText = [
+  "2009 Nara Institute of Science and Technology, Japan",
+  "2011-2017 The UniDic Consortium",
+  "2008-2016 Nagoya Institute of Technology"
+]
+SPDX-License-Identifier = "BSD-3-Clause"
+
+# 非商用条件のある別素材も含む。抽出対象の Mei 音声は CC-BY-3.0。
+[[annotations]]
+path = "vendor/MMDAgent_Example-1.8.zip"
+precedence = "override"
+SPDX-FileCopyrightText = "2003-2018 Nagoya Institute of Technology"
+SPDX-License-Identifier = "CC-BY-3.0 AND CC-BY-NC-3.0"

@@ -18,3 +18,7 @@ lint:
     mix dialyzer --format short
 
 check: lint test
+
+# REUSE 6.2.0 でファイルごとの著作権表示とライセンスを確認する
+check-license:
+    @reuse lint

@@ -2,6 +2,8 @@
 
 Use this checklist from a clean branch based on `main`.
 
+- [ ] `just check-license` を実行し、[配布物の確認手順](docs/license-compliance.md) に従って表示を確認する。
+
 ## Prepare
 
 1. Update `@version` in `mix.exs`.
