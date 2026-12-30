@@ -120,35 +120,16 @@ configure_open_jtalk() {
   [[ -f "$ojt_dir/config.status" ]] || die "Open JTalk configure failed"
 }
 
-find_open_jtalk_bin() {
-  local ojt_dir="$1"
-  [[ -x "$ojt_dir/src/open_jtalk" ]] && {
-    echo "$ojt_dir/src/open_jtalk"
-    return
-  }
-  find "$ojt_dir" -maxdepth 2 -type f -name open_jtalk -perm -u+x | head -n1
-}
-
 build_install_open_jtalk() {
-  local ojt_dir="$1" deps_prefix="$2" dest_bin="$3"
+  local ojt_dir="$1" dest_bin="$2"
   log "Building open_jtalk"
-  (
-    cd "$ojt_dir"
-    set +e
-    env LC_ALL=C PATH="$deps_prefix/bin:$PATH" \
-      CC="$CC" CXX="$CXX" AR="$AR" RANLIB="$RANLIB" \
-      make -C "$ojt_dir/src" open_jtalk 2>/dev/null
-    rc=$?
-    if [[ $rc -ne 0 ]]; then
-      env LC_ALL=C PATH="$deps_prefix/bin:$PATH" \
-        CC="$CC" CXX="$CXX" AR="$AR" RANLIB="$RANLIB" \
-        make all
-    fi
-    set -e
-  )
-  local src_bin
-  src_bin="$(find_open_jtalk_bin "$ojt_dir")"
-  [[ -n "${src_bin:-}" && -f "$src_bin" ]] || die "open_jtalk binary not produced"
+  # 辞書は検証済みのアーカイブから別途導入する。ターゲット用の
+  # mecab-dict-index をビルドホストで実行しない。
+  env LC_ALL=C CC="$CC" CXX="$CXX" AR="$AR" RANLIB="$RANLIB" \
+    make -C "$ojt_dir" -f Makefile -f - all <<'MAKE'
+SUBDIRS := $(filter-out mecab-naist-jdic,$(SUBDIRS))
+MAKE
+  local src_bin="$ojt_dir/bin/open_jtalk"
   mkdir -p "$(dirname "$dest_bin")"
   install -m 0755 "$src_bin" "$dest_bin"
   "$STRIP_BIN" "$dest_bin" || true
@@ -192,7 +173,7 @@ main() {
   # 2) Build
   build_hts_engine "$HTS_SRC" "$OJT_DEPS_PREFIX" "$HOST"
   configure_open_jtalk "$OJT_SRC" "$OJT_DEPS_PREFIX" "$OJT_PREFIX" "$HOST"
-  build_install_open_jtalk "$OJT_SRC" "$OJT_DEPS_PREFIX" "$DEST_BIN"
+  build_install_open_jtalk "$OJT_SRC" "$DEST_BIN"
 
   log "Done."
 }

@@ -129,7 +129,7 @@ mix compile
 
 The build copies and verifies cached files; it never silently trusts them. A
 fully populated cache permits preparation without outbound access. When
-`OPENJTALK_BUNDLE_ASSETS=0`, only the three native source archives are needed,
+`OPENJTALK_BUNDLE_ASSETS=0`, only the two native source archives are needed,
 and the dictionary and MMDAgent archive are neither resolved nor downloaded.
 The cache is read-only from the build's perspective, so CI or provisioning
 logic remains responsible for populating it.
