@@ -47,7 +47,7 @@ defmodule OpenJtalkElixir.MixProject do
   # Run "mix help deps" to learn about dependencies.
   defp deps do
     [
-      {:muontrap, "~> 1.6"},
+      {:muontrap, "~> 1.6 or ~> 2.0"},
       {:credo, "~> 1.7", only: [:lint], runtime: false},
       {:dialyxir, "~> 1.4", only: [:lint], runtime: false},
       {:elixir_make, "~> 0.7", runtime: false},
