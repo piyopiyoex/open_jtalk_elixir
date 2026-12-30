@@ -137,20 +137,16 @@ SHA-256-verified vendor cache supports builds without outbound access. See
 - [Using with Nerves](docs/nerves.md)
 - [Architecture Decision Records](https://github.com/piyopiyoex/open_jtalk_elixir/tree/main/docs/adr)
 
-## License
+## ライセンス
 
-`open_jtalk_elixir` is released under the
-[Apache License 2.0](https://github.com/piyopiyoex/open_jtalk_elixir/blob/main/LICENSE).
+本プロジェクトのプログラムは [Apache-2.0](https://github.com/piyopiyoex/open_jtalk_elixir/blob/main/LICENSES/Apache-2.0.txt)、文書とノートブックは
+[CC-BY-4.0](https://github.com/piyopiyoex/open_jtalk_elixir/blob/main/LICENSES/CC-BY-4.0.txt)、簡単な設定は [CC0-1.0](https://github.com/piyopiyoex/open_jtalk_elixir/blob/main/LICENSES/CC0-1.0.txt) です。
+ファイルごとの区分は [REUSE.toml](https://github.com/piyopiyoex/open_jtalk_elixir/blob/main/REUSE.toml)、著作権表示と外部コンポーネントの配布条件は
+[NOTICE](https://github.com/piyopiyoex/open_jtalk_elixir/blob/main/NOTICE) と [LICENSES](https://github.com/piyopiyoex/open_jtalk_elixir/tree/main/LICENSES/) を参照してください。
 
-The Hex package does not contain the upstream source or asset archives, but a
-build may download these pinned third-party components:
-
-- [Open JTalk 1.11](http://open-jtalk.sourceforge.net/) - Modified BSD
-- [HTS Engine API 1.10](http://hts-engine.sourceforge.net/) - Modified BSD
-- [MeCab（Open JTalk 同梱版）](https://taku910.github.io/mecab/) - GPL, LGPL, or BSD; used
-  under the BSD terms
-- [Open JTalk Dictionary 1.11](https://sourceforge.net/projects/open-jtalk/files/Dictionary/)
-  - BSD-style license by NAIST
-- [HTS Voice "Mei"](https://sourceforge.net/projects/mmdagent/files/MMDAgent_Example/)
-  - CC BY 3.0; "HTS Voice 'Mei' © Nagoya Institute of Technology, licensed
-    CC BY 3.0."
+Hex パッケージに含む GNU の `config.guess` と `config.sub` には、GPL-3.0-or-later と
+[Autoconf の例外](https://spdx.org/licenses/Autoconf-exception-generic-3.0.html) が適用されます。
+Hex パッケージには上流のソース、辞書、音声モデルのアーカイブを含めません。
+標準ビルドでは HTS Voice “Mei” © Nagoya Institute of Technology
+（[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)）を使用します。
+ファームウェアの配布前に[配布物の確認手順](https://github.com/piyopiyoex/open_jtalk_elixir/blob/main/docs/license-compliance.md)を参照してください。

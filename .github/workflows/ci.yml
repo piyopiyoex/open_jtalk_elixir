@@ -11,6 +11,9 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  license:
+    uses: ./.github/workflows/reuse.yaml
+
   lint:
     runs-on: ubuntu-latest
     env:
@@ -163,6 +166,9 @@ jobs:
         run: |
           mix hex.build --unpack --output /tmp/open_jtalk-package
           test -f /tmp/open_jtalk-package/Makefile
+          test -s /tmp/open_jtalk-package/NOTICE
+          test -s /tmp/open_jtalk-package/REUSE.toml
+          diff -r LICENSES /tmp/open_jtalk-package/LICENSES
           test -f /tmp/open_jtalk-package/vendor/config/config.sub
           test ! -e /tmp/open_jtalk-package/vendor/open_jtalk-1.11.tar.gz
       - name: Compile unpacked package
