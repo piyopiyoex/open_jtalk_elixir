@@ -14,10 +14,16 @@ defmodule OpenJTalk.TempfileTest do
     refute File.exists?(returned_path)
   end
 
-  test "write_tmp_text/1 returns cleanup fun that removes the file" do
-    assert {:ok, path, cleanup} = OpenJTalk.Tempfile.write_tmp_text("abc")
-    assert File.exists?(path)
-    cleanup.()
+  test "例外が発生しても予約したファイルを削除する" do
+    assert_raise RuntimeError, fn ->
+      OpenJTalk.Tempfile.with_tmp_path("txt", fn path ->
+        assert {:error, :eexist} = File.write(path, "", [:exclusive])
+        send(self(), {:path, path})
+        raise "失敗"
+      end)
+    end
+
+    assert_received {:path, path}
     refute File.exists?(path)
   end
 end

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### 合成と再生
+
+- 複数行や長すぎる入力を拒否し、WAV の検証後に出力先を置き換えます。
+- 再生には全モードで一時ファイルを使い、合成済みのファイルを再利用します。
+- WAV 結合時に不正な形式と端数フレームを拒否します。
+- Open JTalk 同梱の MeCab を使用し、外部 MeCab の取得と `OPENJTALK_MECAB_URLS` を廃止しました。
+
 ### Native builds and packaging
 
 - Resolve vendor archives from verified package-local files, an explicit local

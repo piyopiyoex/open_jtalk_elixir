@@ -22,8 +22,9 @@ Pin the upstream versions and verify every downloaded source or asset archive
 against a SHA-256 digest before use. The currently pinned native versions are:
 
 - Open JTalk 1.11;
-- HTS Engine API 1.10; and
-- MeCab 0.996.
+- HTS Engine API 1.10.
+
+Open JTalk 1.11 のリンク対象は同梱の `mecab/src/libmecab.a` です。外部 MeCab 0.996 の取得とビルドは不要なため廃止しました。
 
 Install the resulting executable at `priv/bin/open_jtalk`. Extract upstream
 sources and place Autotools-generated files under `_build/.../obj/`, not in the

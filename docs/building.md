@@ -58,7 +58,7 @@ mix compile
   -> priv/bin/open_jtalk
 ```
 
-The build compiles MeCab 0.996, HTS Engine API 1.10, and Open JTalk 1.11.
+Open JTalk 1.11（同梱の MeCab を含む）と HTS Engine API 1.10 をビルドします。
 Extracted sources and Autotools-generated files stay under
 `_build/.../obj/vendor/`, separate from downloaded inputs in `vendor/`.
 
@@ -95,7 +95,6 @@ lists:
 
 - `OPENJTALK_OPEN_JTALK_URLS`;
 - `OPENJTALK_HTS_ENGINE_URLS`;
-- `OPENJTALK_MECAB_URLS`;
 - `OPENJTALK_DICTIONARY_URLS`; and
 - `OPENJTALK_VOICE_URLS`.
 
@@ -103,7 +102,7 @@ When one is set, its list replaces the mirror and built-in URLs for that
 artifact. For example:
 
 ```bash
-export OPENJTALK_MECAB_URLS="https://mirror.example/mecab-0.996.tar.gz https://deb.debian.org/debian/pool/main/m/mecab/mecab_0.996.orig.tar.gz"
+export OPENJTALK_HTS_ENGINE_URLS="https://mirror.example/hts_engine_API-1.10.tar.gz"
 ```
 
 All candidates must contain the exact pinned bytes; changing a URL does not
@@ -117,7 +116,6 @@ using these exact names:
 ```text
 open_jtalk-1.11.tar.gz
 hts_engine_API-1.10.tar.gz
-mecab-0.996.tar.gz
 open_jtalk_dic_utf_8-1.11.tar.gz
 MMDAgent_Example-1.8.zip
 ```

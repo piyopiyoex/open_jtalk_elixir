@@ -32,6 +32,17 @@ defmodule OpenJTalk.SynthTest do
              Synth.run(["/tmp/open_jtalk", "-x", "/tmp/dic"], 123)
   end
 
+  @tag :tmp_dir
+  test "出力なしの正常終了やタイムアウトでも既存ファイルを保持する", %{tmp_dir: dir} do
+    out = Path.join(dir, "voice.wav")
+    File.write!(out, "original")
+    assert {:error, :invalid_wav} = OpenJTalk.to_wav_file("声", out: out)
+    Process.put(:command_result, {"", :timeout})
+    assert {:error, {:open_jtalk_exit, :timeout, ""}} = OpenJTalk.to_wav_file("声", out: out)
+    assert File.read!(out) == "original"
+    assert File.ls!(dir) == ["voice.wav"]
+  end
+
   defmodule Runner do
     def cmd(command, args, opts) do
       send(self(), {:cmd, command, args, opts})

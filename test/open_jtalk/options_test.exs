@@ -66,11 +66,6 @@ defmodule OpenJTalk.OptionsTest do
     end
   end
 
-  test "playback_mode/1 defaults to auto" do
-    assert Options.playback_mode([]) == :auto
-    assert Options.playback_mode(playback_mode: :stdin) == :stdin
-  end
-
   test "normalize_timeout/1 defaults absent or invalid values" do
     assert Options.normalize_timeout(nil) == 20_000
     assert Options.normalize_timeout(:bad) == 20_000

@@ -173,16 +173,25 @@ defmodule OpenJTalk.Wav do
   # Verify each parsed header’s internal consistency & all formats match.
   defp ensure_same_format([]), do: {:error, :empty_input}
 
-  defp ensure_same_format([first | rest]) do
-    with :ok <- ensure_consistent_format(first.format),
-         :ok <- ensure_all_consistent(rest) do
-      ensure_all_match(first.format, rest)
-    end
+  defp ensure_same_format([first | _] = parsed) do
+    Enum.reduce_while(parsed, :ok, fn %{format: format, data: data}, :ok ->
+      cond do
+        not consistent?(format) or rem(byte_size(data), format.block_align) != 0 ->
+          {:halt, {:error, :inconsistent_format}}
+
+        format != first.format ->
+          {:halt, {:error, :mismatched_formats}}
+
+        true ->
+          {:cont, :ok}
+      end
+    end)
   end
 
   # byte_rate must equal sample_rate * channels * (bits_per_sample / 8)
   # block_align must equal channels * (bits_per_sample / 8)
-  defp ensure_consistent_format(%{
+  defp consistent?(%{
+         audio_format: encoding,
          channels: channels,
          sample_rate: sample_rate,
          byte_rate: byte_rate,
@@ -191,42 +200,9 @@ defmodule OpenJTalk.Wav do
        }) do
     bytes_per_sample = div(bits_per_sample, 8)
 
-    cond do
-      bits_per_sample not in [8, 16, 24, 32] -> {:error, :inconsistent_format}
-      block_align != channels * bytes_per_sample -> {:error, :inconsistent_format}
-      byte_rate != sample_rate * channels * bytes_per_sample -> {:error, :inconsistent_format}
-      true -> :ok
-    end
-  end
-
-  # Check internal consistency on all remaining items; bail fast on error
-  defp ensure_all_consistent(list) do
-    Enum.reduce_while(list, :ok, fn %{format: f}, :ok ->
-      case ensure_consistent_format(f) do
-        :ok -> {:cont, :ok}
-        {:error, reason} -> {:halt, {:error, reason}}
-      end
-    end)
-  end
-
-  # Check that all formats match the first; bail fast on mismatch
-  defp ensure_all_match(first_fmt, list) do
-    Enum.reduce_while(list, :ok, fn %{format: f}, :ok ->
-      case format_eq?(first_fmt, f) do
-        true -> {:cont, :ok}
-        false -> {:halt, {:error, :mismatched_formats}}
-      end
-    end)
-  end
-
-  defp format_eq?(a, b) do
-    a.audio_format == b.audio_format and
-      a.channels == b.channels and
-      a.sample_rate == b.sample_rate and
-      a.bits_per_sample == b.bits_per_sample and
-      a.block_align == b.block_align and
-      a.byte_rate == b.byte_rate and
-      a.extra == b.extra
+    channels > 0 and sample_rate > 0 and bits_per_sample in [8, 16, 24, 32] and
+      (encoding == 1 or bits_per_sample == 32) and
+      block_align == channels * bytes_per_sample and byte_rate == sample_rate * block_align
   end
 
   defp stitch(parsed_list) do
