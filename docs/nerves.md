@@ -69,4 +69,4 @@ OpenJTalk.Assets.reset_cache()
 
 CI では Raspberry Pi 4 向けの aarch64 実行ファイルをクロスコンパイルし、対象アーキテクチャを確認します。新しい Nerves ターゲットを追加する場合は、実機で合成と再生も確認します。
 
-ネイティブビルドの詳細は[ビルドガイド](building.md)、アセットの検索順は [OpenJTalk のモジュール文書](https://hexdocs.pm/open_jtalk_elixir/OpenJTalk.html#module-runtime-assets)を参照してください。
+ネイティブビルドの詳細は[ビルドガイド](building.md)、アセットの検索順は [OpenJTalk のモジュール文書](https://hexdocs.pm/open_jtalk_elixir/OpenJTalk.html#module-実行時アセット)を参照してください。

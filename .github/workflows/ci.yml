@@ -162,6 +162,7 @@ jobs:
       - run: mix local.hex --force
       - run: mix local.rebar --force
       - run: mix deps.get
+      - run: mix docs --warnings-as-errors
       - name: Build and inspect package
         run: |
           mix hex.build --unpack --output /tmp/open_jtalk-package

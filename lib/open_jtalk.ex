@@ -4,73 +4,69 @@ defmodule OpenJTalk do
              |> String.split("<!-- MODULEDOC -->")
              |> Enum.fetch!(1)
              |> Kernel.<>("""
-             Use `say/2` to synthesize and play speech, or `to_wav_binary/2` and
-             `to_wav_file/2` when the generated audio is needed directly.
+             合成した音声をそのまま再生するには `say/2` を使います。
+             WAV データを取得するには `to_wav_binary/2`、ファイルに保存するには
+             `to_wav_file/2` を使います。
 
                  {:ok, wav} = OpenJTalk.to_wav_binary("こんにちは", rate: 1.1)
                  {:ok, path} = OpenJTalk.to_wav_file("こんにちは", out: "/tmp/greeting.wav")
 
-             ## Options
+             ## オプション
 
-             Synthesis functions accept `t:synth_option/0`. `say/2` also accepts
-             `t:player_option/0`, and `to_wav_file/2` additionally accepts `:out`.
+             合成には `t:synth_option/0` を指定できます。`say/2` では再生用の
+             `t:player_option/0`、`to_wav_file/2` では出力先の `:out` も指定できます。
+             無効なオプションは処理前に `ArgumentError` となります。
+             合成パラメーターの数値が範囲外の場合は最も近い境界値を使います。
 
-             Options are validated before work begins. Unknown keys, invalid playback
-             modes, and non-positive timeouts raise `ArgumentError`; numeric synthesis
-             values outside their supported ranges are clamped.
+             ## 実行時アセット
 
-             ## Runtime assets
+             `open_jtalk` 実行ファイル、`sys.dic` を含む辞書ディレクトリ、
+             HTS 音声モデルをそれぞれ次の順に探します。
 
-             Synthesis requires the `open_jtalk` executable, a dictionary containing
-             `sys.dic`, and an HTS voice. Automatic lookup uses this order:
+             1. 環境変数 `OPENJTALK_CLI`、`OPENJTALK_DICTIONARY_DIR`、`OPENJTALK_VOICE`
+             2. アプリケーションの `priv/` に同梱したファイル
+             3. システムにインストールされたファイル
 
-             1. `OPENJTALK_CLI`, `OPENJTALK_DICTIONARY_DIR`, or `OPENJTALK_VOICE`;
-             2. the corresponding bundled asset under the application's `priv/` directory;
-             3. a supported system installation.
-
-             A per-call `:dictionary` or `:voice` option overrides automatic lookup for
-             that request. Successful automatic resolutions are cached. After changing
-             environment variables or moving assets at runtime, reset them before the
-             next synthesis:
+             呼び出し時に指定した `:dictionary` と `:voice` は自動検索より優先されます。
+             自動検索に成功すると結果をキャッシュします。実行中に環境変数やファイルの
+             配置を変更した場合は、次の合成前にキャッシュを消去してください。
 
                  OpenJTalk.Assets.reset_cache()
 
-             Use `info/0` to inspect each resolved path and whether it came from the
-             environment, bundled assets, or the system.
+             各ファイルのパスと検索元は `info/0` で確認できます。
 
-             ## Errors and diagnostics
+             ## エラーと診断
 
-             Runtime failures return `{:error, reason}`. Common reasons include:
+             実行時に失敗すると `{:error, reason}` を返します。主な原因は次のとおりです。
 
-               * `{:binary_missing, paths}`, `{:dictionary_missing, path}`, or
-                 `{:voice_missing, path}` when a required component cannot be resolved;
-               * `{:open_jtalk_exit, status, output}` when synthesis fails;
+               * `{:binary_missing, paths}`、`{:dictionary_missing, path}`、
+                 `{:voice_missing, path}` は必要なファイルが見つからないことを示します。
+               * `{:open_jtalk_exit, status, output}` は合成の失敗を示します。
                * `:invalid_text` は不正な UTF-8、空白のみ、改行、NUL を含む入力、
                  `:text_too_long` は 1022 バイトまたは ASCII 全角換算で 1023 バイトを超える入力を示します。
                * `:invalid_wav` は出力の欠損または破損、`:no_tmp_dir` は一時ディレクトリの
                  不在を示します。ファイル操作の失敗時は OS のエラー理由を返します。
-               * `:no_player_found` or `{:player_failed, status, output}` when playback
-                 fails.
+               * `:no_player_found` は再生コマンドが見つからない場合、
+                 `{:player_failed, status, output}` は再生に失敗した場合に返します。
 
-             A command status may be `:timeout`. If synthesis succeeds but playback does
-             not, use `to_wav_binary/2` to isolate the audio-player path and call `info/0`
-             to see which player was selected.
+             制限時間を超えると `status` は `:timeout` になります。音が出ない場合は
+             `to_wav_binary/2` で合成の成否を、`info/0` で再生コマンドを確認できます。
              """)
 
-  @typedoc "Voice color adjustment. Range: -0.8..0.8 (values are clamped)."
+  @typedoc "声質の補正量。基準値 0.55 に加算し、結果を 0.0〜1.0 に収めます。実効範囲は -0.55〜0.45 です。"
   @type timbre :: float()
 
-  @typedoc "Pitch shift in semitones. Range: -24..24 (values are clamped)."
+  @typedoc "音の高さの補正量（半音単位、-24〜24）。"
   @type pitch_shift :: -24..24
 
-  @typedoc "Speaking rate multiplier. Range: 0.5..2.0 (values are clamped)."
+  @typedoc "話速の倍率（0.5〜2.0）。"
   @type rate :: float()
 
-  @typedoc "Output gain in dB. Typical useful range is about -20..20 (values are clamped)."
+  @typedoc "出力ゲイン（-20〜20 dB）。"
   @type gain :: number()
 
   @typedoc """
-  Audio playback mode:
+  再生モード。
 
     * `:auto` と `:file` はファイル経由で再生します。
     * `:stdin` は互換性のため受け付け、同じくファイルを使用します。
@@ -78,25 +74,25 @@ defmodule OpenJTalk do
   @type playback_mode :: :auto | :file | :stdin
 
   @typedoc """
-  Option accepted by playback functions.
+  再生オプション。
 
-    * `:playback_mode` - `:auto` (default), `:stdin`, or `:file`
-    * `:timeout` - positive timeout in milliseconds; defaults to `20_000`
+    * `:playback_mode` は `t:playback_mode/0` のいずれか（既定値は `:auto`）
+    * `:timeout` は制限時間を表す正の整数（ミリ秒単位、既定値は `20_000`）
   """
   @type player_option ::
           {:timeout, pos_integer()}
           | {:playback_mode, playback_mode()}
 
   @typedoc """
-  Option accepted by synthesis functions.
+  合成オプション。
 
-    * `:timbre` - voice-color offset, clamped to `-0.8..0.8`; defaults to `0.0`
-    * `:pitch_shift` - semitone shift, clamped to `-24..24`; defaults to `0`
-    * `:rate` - speaking speed, clamped to `0.5..2.0`; defaults to `1.0`
-    * `:gain` - output gain in dB, clamped to `-20..20`; defaults to `0`
-    * `:voice` - path to a `.htsvoice` file for this request
-    * `:dictionary` - path to a directory containing `sys.dic` for this request
-    * `:timeout` - positive timeout in milliseconds; defaults to `20_000`
+    * `:timbre` は声質の補正量（`t:timbre/0`、既定値は `0.0`）
+    * `:pitch_shift` は音の高さの補正量（`t:pitch_shift/0`、既定値は `0`）
+    * `:rate` は話速の倍率（`t:rate/0`、既定値は `1.0`）
+    * `:gain` は出力ゲイン（`t:gain/0`、既定値は `0`）
+    * `:voice` は `.htsvoice` ファイルのパス
+    * `:dictionary` は `sys.dic` を含むディレクトリのパス
+    * `:timeout` は制限時間を表す正の整数（ミリ秒単位、既定値は `20_000`）
   """
   @type synth_option ::
           {:timbre, timbre()}
@@ -107,18 +103,18 @@ defmodule OpenJTalk do
           | {:dictionary, Path.t()}
           | {:timeout, pos_integer()}
 
-  @typedoc "A synthesis option, or `:out` with the destination WAV path."
+  @typedoc "合成オプションまたは WAV の出力先を指定する `:out`。"
   @type wav_file_option :: synth_option() | {:out, Path.t()}
 
-  @typedoc "Options accepted by `say/2` (synthesis + playback)."
+  @typedoc "`say/2` で使える合成・再生オプション。"
   @type say_option :: player_option() | synth_option()
 
   alias OpenJTalk.{Options, Player, Synth, Tempfile}
 
-  @typedoc "Entry describing a component path and where it came from."
+  @typedoc "各構成要素のパスと検索元。"
   @type info_entry :: %{path: String.t() | nil, source: :env | :bundled | :system | :none}
 
-  @typedoc "Return type of `info/0`."
+  @typedoc "`info/0` が返す環境情報。"
   @type info_map :: %{
           bin: info_entry(),
           dictionary: info_entry(),
@@ -127,34 +123,24 @@ defmodule OpenJTalk do
         }
 
   @doc """
-  Validate options for synthesis and playback.
+  合成・再生オプションと出力先 `:out` を検証し、元の `opts` を返します。
 
-  Allowed keys:
-    * Synthesis: `:timbre`, `:pitch_shift`, `:rate`, `:gain`, `:voice`, `:dictionary`, `:timeout`
-    * Playback:  `:playback_mode`, `:timeout`
-    * Files:     `:out`
-
-  Enforcement:
-    * Unknown keys raise `ArgumentError`
-    * `:playback_mode` must be one of `:auto | :file | :stdin` (if present)
-    * `:timeout` must be a positive integer (if present)
-
-  Returns the original `opts` on success.
+  未知のキー、無効な再生モード、正の整数以外の `:timeout` などを指定すると
+  `ArgumentError` が発生します。
   """
   @spec validate_options!(keyword) :: keyword
   def validate_options!(opts), do: Options.validate!(opts)
 
   @doc """
-  Synthesize `text` to a WAV file.
+  `text` を音声に合成して WAV ファイルに保存します。
 
-  `:out` sets the destination path. Without it, a unique path is created in
-  the system temporary directory.
+  `:out` を省略すると、システムの一時ディレクトリに一意のパスを生成します。
 
   出力先と同じディレクトリで合成し、検証後にファイルを置き換えます。
   ディレクトリへの書き込み権限が必要です。既存ファイルの権限は引き継ぎません。
   シンボリックリンクなど通常ファイル以外には `{:error, :invalid_destination}` を返します。
 
-  ## Example
+  ## 使用例
 
       {:ok, path} = OpenJTalk.to_wav_file("こんにちは", out: "/tmp/greeting.wav")
   """
@@ -185,9 +171,9 @@ defmodule OpenJTalk do
   end
 
   @doc """
-  Synthesize `text` and return RIFF/WAV bytes.
+  `text` を音声に合成し、RIFF/WAV 形式のバイナリを返します。
 
-  ## Example
+  ## 使用例
 
       {:ok, wav} = OpenJTalk.to_wav_binary("こんにちは", rate: 1.1)
   """
@@ -201,7 +187,7 @@ defmodule OpenJTalk do
   end
 
   @doc """
-  Play RIFF/WAV bytes already in memory.
+  メモリ上の RIFF/WAV データを再生します。
 
   再生中のみ一時ファイルを使用します。
   """
@@ -211,7 +197,7 @@ defmodule OpenJTalk do
     Player.play_wav_binary(wav_bytes, opts)
   end
 
-  @doc "Play a WAV from a file path. See `play_wav_binary/2` for options."
+  @doc "指定した WAV ファイルを再生します。オプションは `t:player_option/0` を参照してください。"
   @spec play_wav_file(Path.t(), [player_option()]) :: :ok | {:error, term()}
   def play_wav_file(path, opts \\ []) do
     _ = Options.validate_for!(opts, :player)
@@ -219,11 +205,11 @@ defmodule OpenJTalk do
   end
 
   @doc """
-  Synthesize `text` with Open JTalk and play it.
+  Open JTalk で `text` を音声に合成して再生します。
 
   合成した一時 WAV ファイルを再生し、終了時に削除します。
 
-  ## Example
+  ## 使用例
 
       :ok = OpenJTalk.say("こんにちは", pitch_shift: 2)
   """
@@ -237,10 +223,10 @@ defmodule OpenJTalk do
   end
 
   @doc """
-  Return the resolved executable, dictionary, voice, and audio player.
+  実行ファイル、辞書、音声モデル、再生コマンドのパスと検索元を返します。
 
-  Each entry includes its path and whether it came from an environment
-  variable, bundled assets, the system, or no available source.
+  検索元は環境変数（`:env`）、同梱ファイル（`:bundled`）、システム（`:system`）の
+  いずれかです。見つからなかった場合は `:none` です。
   """
   @spec info() :: {:ok, info_map()}
   def info() do
