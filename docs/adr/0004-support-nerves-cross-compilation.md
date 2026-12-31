@@ -1,72 +1,56 @@
-# ADR 0004: Support Nerves cross-compilation as a standard build path
+# ADR 0004: Nerves クロスコンパイルを標準ビルド経路として扱う
 
-## Status
+## 状態
 
-Accepted and implemented. Retrospectively recorded on 2026-10-04.
+承認・実装済み。2026-10-04 に遡って記録。
 
-## Context
+## 背景
 
-Using Japanese speech synthesis on Nerves devices is an important use case for
-`open_jtalk_elixir`. In a Nerves build, Mix runs on the host while Open JTalk
-must be compiled for the target CPU.
+Nerves デバイスでの日本語音声合成は、`open_jtalk_elixir` の重要な利用方法です。Nerves のビルドでは Mix はホスト上で動作し、Open JTalk はターゲット CPU 向けにコンパイルする必要があります。
 
-Accidentally reusing host artifacts can produce a successful build containing
-an executable that cannot run in the firmware. Open JTalk and its dependencies
-also ship old Autotools support files that do not recognize every modern CPU
-or Nerves toolchain triplet.
+ホスト成果物を誤って再利用すると、ビルド自体は成功してもファームウェア内の実行ファイルが動かない場合があります。また、Open JTalk とその依存関係には古い Autotools 補助ファイルが含まれ、最近の CPU や Nerves ツールチェーンのトリプレットを認識できない場合があります。
 
-## Decision
+## 判断
 
-Treat builds with `MIX_TARGET` and a cross compiler as part of the standard
-native build path.
+`MIX_TARGET` とクロスコンパイラーを使ったビルドを、標準のネイティブビルド経路に含めます。
 
-Honor toolchain programs supplied through `CC`, `CXX`, `AR`, `RANLIB`, and
-`STRIP`. Normalize `*-nerves-*` triplets to a form understood by old Autotools
-scripts when necessary, and inject the project's pinned `config.sub` and
-`config.guess` files into upstream source trees.
+ターゲットツールチェーンが `CC`、`CXX`、`AR`、`RANLIB`、`STRIP` で提供するプログラムを使います。必要に応じて `*-nerves-*` トリプレットを古い Autotools スクリプトが認識できる形式に正規化し、プロジェクトで固定した `config.sub` と `config.guess` を上流ソースへ配置します。
 
-Separate build outputs by normalized target triplet. Purge incompatible native
-intermediate state when the active triplet changes.
+正規化したターゲットトリプレットごとにビルド成果物を分離します。有効なトリプレットが変わった場合は、互換性のないネイティブ中間成果物を破棄します。
 
-When `MIX_TARGET` is set, request full static linking by default where the
-target toolchain supports it. Treat this as a build preference rather than a
-guarantee, and allow `OPENJTALK_FULL_STATIC` to override it. Bundle the
-dictionary and voice by default, as on host builds, while allowing
-`OPENJTALK_BUNDLE_ASSETS=0` for deployments that provision assets separately.
+`MIX_TARGET` が設定されている場合、ターゲットツールチェーンが対応する範囲で完全静的リンクを既定で要求します。これはビルド上の希望であり、保証ではありません。`OPENJTALK_FULL_STATIC` で上書きできます。ホストビルドと同様に、辞書と音声モデルは既定で同梱します。アセットを別途配置する環境では `OPENJTALK_BUNDLE_ASSETS=0` を指定できます。
 
-## Consequences
+## 影響
 
-### Benefits
+### 利点
 
-- Nerves applications can consume the library as a normal Mix dependency.
-- Host and target builds use the same Elixir API.
-- Applications can avoid adding Open JTalk-specific build logic to a Nerves
-  System.
-- Static linking can reduce target-side shared-library requirements.
-- Triplet-specific outputs avoid host and target contamination.
-- The default asset policy supports self-contained firmware.
+- Nerves アプリケーションから通常の Mix 依存関係として利用できます。
+- ホストビルドとターゲットビルドで同じ Elixir API を使えます。
+- Nerves System 側に Open JTalk 専用のビルド処理を追加せずに済みます。
+- 静的リンクにより、ターゲット上で必要な共有ライブラリを減らせます。
+- トリプレットごとに成果物を分け、ホストとターゲットの混在を避けられます。
+- アセット同梱を既定にして、単体で動くファームウェアを作れます。
 
-### Costs
+### コスト
 
-- Bundling the dictionary significantly increases firmware size.
-- Full static linking depends on target libraries such as static `libstdc++`.
-- Compatibility code for old Autotools projects requires maintenance.
-- New Nerves targets require validation on real hardware.
+- 辞書を同梱するとファームウェアサイズが大きくなります。
+- 完全静的リンクには静的 `libstdc++` などターゲットツールチェーン側のライブラリが必要です。
+- 古い Autotools 向け互換コードの保守が必要です。
+- 新しい Nerves ターゲットは実機で検証する必要があります。
 
-## Constraints
+## 制約
 
-- Do not silently use host compilers or libraries for a target build.
-- Do not reuse native outputs after the target triplet changes.
-- Do not claim that full static linking is guaranteed.
-- Preserve the external-asset path for size-constrained firmware.
-- Validate synthesis on hardware when adding a Nerves architecture; a
-  successful cross-compilation alone is insufficient.
+- ターゲットビルドでホストのコンパイラーやライブラリを暗黙に使いません。
+- ターゲットトリプレットが変わった後にネイティブ成果物を再利用しません。
+- 完全静的リンクを保証すると説明しません。
+- サイズを抑えるための外部アセット利用経路を維持します。
+- Nerves アーキテクチャを追加する場合、クロスコンパイルの成功だけでなく実機で合成を検証します。
 
-## References
+## 参考資料
 
-- [Native build entry point](../../Makefile)
-- [Open JTalk build script](../../scripts/build_openjtalk.sh)
-- [Asset resolution](../../lib/open_jtalk/assets.ex)
-- [Project README](../../README.md)
+- [ネイティブビルドの入口](../../Makefile)
+- [Open JTalk ビルドスクリプト](../../scripts/build_openjtalk.sh)
+- [アセット解決](../../lib/open_jtalk/assets.ex)
+- [プロジェクト README](../../README.md)
 - [ADR 0002](0002-build-native-dependencies-during-package-compilation.md)
 - [ADR 0003](0003-resolve-runtime-assets-by-priority.md)

@@ -1,73 +1,60 @@
-# ADR 0003: Resolve runtime assets by priority
+# ADR 0003: 実行時アセットを優先順位に従って解決する
 
-## Status
+## 状態
 
-Accepted and implemented. Retrospectively recorded on 2026-10-04.
+承認・実装済み。2026-10-04 に遡って記録。
 
-## Context
+## 背景
 
-Open JTalk synthesis requires an executable, a dictionary, and an HTS voice.
-Bundling these assets under `priv/` gives desktop users a convenient default.
+Open JTalk の合成には、実行ファイル、辞書、HTS 音声モデルが必要です。これらを `priv/` 以下に同梱すれば、デスクトップ利用者は簡単に使い始められます。
 
-Nerves systems may instead keep large assets under `/data` or provision them
-separately to reduce firmware size. Desktop and server systems may already
-have suitable assets installed by the operating system. One fixed location
-cannot serve all of these cases.
+一方、Nerves システムではファームウェアを小さくするため、大きなアセットを `/data` に置いたり、個別に配置したりする場合があります。デスクトップやサーバーには OS が導入したアセットがある場合もあります。固定した 1 か所だけでは、すべての利用形態に対応できません。
 
-## Decision
+## 判断
 
-For automatic resolution, locate the Open JTalk executable, dictionary, and
-voice in this order:
+自動解決では Open JTalk 実行ファイル、辞書、音声モデルを次の順で探します。
 
-1. a path supplied through an environment variable;
-2. an asset bundled under the Elixir application's `priv/` directory; and
-3. a supported system installation.
+1. 環境変数で指定したパス
+2. Elixir アプリケーションの `priv/` 以下に同梱したアセット
+3. 対応するシステムインストール先
 
-The environment variables are:
+環境変数は次のとおりです。
 
-- `OPENJTALK_CLI`;
-- `OPENJTALK_DICTIONARY_DIR`; and
-- `OPENJTALK_VOICE`.
+- `OPENJTALK_CLI`
+- `OPENJTALK_DICTIONARY_DIR`
+- `OPENJTALK_VOICE`
 
-An explicit per-call `:dictionary` or `:voice` option takes precedence over
-automatic resolution for that synthesis request.
+呼び出し時に `:dictionary` または `:voice` を明示した場合は、その合成リクエストに限り自動解決より優先します。
 
-Resolve `priv/` paths at runtime with `Application.app_dir/2`; do not embed
-absolute build-host paths in BEAM files. Cache successful automatic
-resolutions in `:persistent_term`. Provide `OpenJTalk.Assets.reset_cache/0` so
-an application can re-resolve assets after its environment or filesystem
-changes.
+`Application.app_dir/2` を使って実行時に `priv/` のパスを解決します。BEAM ファイルにビルドホストの絶対パスを埋め込みません。成功した自動解決結果は `:persistent_term` にキャッシュします。環境変数またはファイルシステムが変わった後に再解決できるよう、`OpenJTalk.Assets.reset_cache/0` を提供します。
 
-## Consequences
+## 影響
 
-### Benefits
+### 利点
 
-- Bundled assets provide a convenient default.
-- Nerves applications can place large assets outside the firmware image.
-- Existing system installations can be reused.
-- Explicit application configuration always wins.
-- Build-host paths do not leak into the runtime environment.
-- Repeated synthesis avoids repeated filesystem searches.
+- 同梱アセットを既定値として簡単に利用できます。
+- Nerves アプリケーションでは大きなアセットをファームウェアイメージの外に配置できます。
+- システムに既存のアセットがあれば再利用できます。
+- アプリケーションが明示した設定を常に優先できます。
+- ビルドホストのパスが実行環境に混入しません。
+- ファイルシステムの検索を毎回行わずに済みます。
 
-### Costs
+### コスト
 
-- Two deployments can resolve different assets from the same application
-  code.
-- Runtime environment changes require an explicit cache reset.
-- System discovery requires maintenance of known locations for each OS and
-  architecture.
+- 同じアプリケーションコードでも、配備先によって解決されるアセットが異なる場合があります。
+- 実行中に環境変数を変更した場合は、キャッシュを明示的にリセットする必要があります。
+- OS とアーキテクチャごとに既知の検索先を保守する必要があります。
 
-## Constraints
+## 制約
 
-- Preserve the resolution order unless compatibility impact has been assessed.
-- Require an explicitly selected dictionary directory to contain `sys.dic`.
-- Require an explicitly selected voice path to exist; bundled and system
-  discovery continue to search for `.htsvoice` files.
-- Do not let new OS-specific searches outrank explicit or bundled assets.
-- Keep `OpenJTalk.info/0` available for diagnosing the selected sources.
+- 互換性への影響を評価せずに解決順を変えません。
+- 明示した辞書ディレクトリには `sys.dic` が必要です。
+- 明示した音声モデルのパスは存在を必須とします。同梱またはシステムの自動検索では `.htsvoice` ファイルを探します。
+- 新たな OS 固有検索が明示設定や同梱アセットより優先されないようにします。
+- 選択されたアセットの出所を診断できるよう `OpenJTalk.info/0` を維持します。
 
-## References
+## 参考資料
 
-- [Asset resolution](../../lib/open_jtalk/assets.ex)
-- [Runtime diagnostics](../../lib/open_jtalk/info.ex)
-- [Project README](../../README.md)
+- [アセット解決](../../lib/open_jtalk/assets.ex)
+- [実行時診断](../../lib/open_jtalk/info.ex)
+- [プロジェクト README](../../README.md)
