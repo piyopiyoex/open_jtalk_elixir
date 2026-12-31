@@ -1,20 +1,13 @@
 defmodule OpenJTalk.Wav do
   @moduledoc """
-  Minimal WAV utilities: parse and concatenate WAVs that share the same format.
+  同じ形式の WAV データを解析して結合します。
 
-  Supported formats:
-    * PCM (audio_format = 1)
-    * IEEE float (audio_format = 3)
-
-  Notes:
-    * All inputs must have identical: `audio_format`, `channels`, `sample_rate`,
-      `bits_per_sample`, `block_align`, `byte_rate`, and any format-extra bytes.
-    * This module ignores non-essential chunks (e.g., `LIST`, `cue `). The output
-      contains a canonical `fmt ` (format) and `data` only, sized correctly for the
-      combined audio.
+  PCM（`audio_format = 1`）と IEEE 浮動小数点（`audio_format = 3`）に対応します。
+  入力はすべて `t:format/0` の各項目が拡張データも含めて一致する必要があります。
+  出力には `fmt ` と `data` チャンクのみを含め、`LIST` や `cue ` などは省略します。
   """
 
-  @typedoc "Parsed `fmt ` (format) information."
+  @typedoc "WAV の `fmt ` チャンクから読み取った形式情報。"
   @type format :: %{
           audio_format: 1 | 3,
           channels: pos_integer,
@@ -26,11 +19,9 @@ defmodule OpenJTalk.Wav do
         }
 
   @doc """
-  Concatenate multiple WAV binaries into a single valid WAV.
+  複数の WAV バイナリを指定順に結合します。
 
-  All inputs must have the same format parameters (PCM/float, channels, rate, etc.).
-
-  Returns `{:ok, binary}` or `{:error, reason}`.
+  成功時は `{:ok, binary}`、失敗時は `{:error, reason}` を返します。
   """
   @spec concat_binaries([binary]) :: {:ok, binary} | {:error, term}
   def concat_binaries(list) when is_list(list) do
@@ -42,9 +33,9 @@ defmodule OpenJTalk.Wav do
   end
 
   @doc """
-  Read and concatenate multiple WAV files indicated by paths.
+  指定した WAV ファイルを順に読み込み、`concat_binaries/1` で結合します。
 
-  Returns `{:ok, binary}` or `{:error, {:file_read_failed, path, reason}}`.
+  読み込みに失敗すると `{:error, {:file_read_failed, path, reason}}` を返します。
   """
   @spec concat_files([Path.t()]) :: {:ok, binary} | {:error, term}
   def concat_files(paths) when is_list(paths) do
