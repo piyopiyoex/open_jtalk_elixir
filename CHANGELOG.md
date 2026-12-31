@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## v0.5.0
+
+### 更新時の注意点
+
+- 合成には空白以外の文字を含む UTF-8 のテキストを 1 行ずつ渡してください。改行や NUL を含む入力、空白のみの入力、不正な UTF-8 には `{:error, :invalid_text}` を返します。
+- 入力が 1022 バイトを超える場合、または印字可能な ASCII 文字を全角に換算して 1023 バイトを超える場合は `{:error, :text_too_long}` を返します。長文は文ごとに分けてください。
+- `to_wav_file/2` は出力先と同じディレクトリで WAV を検証してからファイルを置き換えます。ディレクトリへの書き込み権限が必要です。既存ファイルの権限は引き継ぎません。シンボリックリンクなど通常ファイル以外には `{:error, :invalid_destination}` を返します。
+
 ### ライセンス
 
 - コードは Apache-2.0 を維持し、文書を CC-BY-4.0、簡単な設定を CC0-1.0 に区分しました。上流の表示とファイルごとの情報を Hex パッケージに同梱します。
@@ -9,20 +17,20 @@
 ### 合成と再生
 
 - MuonTrap 1.6 以降の 1 系に加えて 2 系も利用できるようにしました。
-- 複数行や長すぎる入力を拒否し、WAV の検証後に出力先を置き換えます。
 - 再生には全モードで一時ファイルを使い、合成済みのファイルを再利用します。
 - WAV 結合時に不正な形式と端数フレームを拒否します。
 - Open JTalk 同梱の MeCab を使用し、外部 MeCab の取得と `OPENJTALK_MECAB_URLS` を廃止しました。
 
-### Native builds and packaging
+### ネイティブビルドと配布
 
 - CLI のビルドでは辞書の生成を省略し、クロスコンパイル時にターゲット用のコマンドをホストで実行しないようにしました。
-- Resolve vendor archives from verified package-local files, an explicit local
-  cache, and ordered download candidates.
-- Add default Debian fallbacks for Open JTalk and HTS Engine and configurable
-  mirror/per-artifact URL lists.
-- Avoid resolving dictionary and voice archives when asset bundling is
-  disabled, and remove GNU Savannah from the first-build download path.
+- 上流アーカイブはパッケージ内、`OPENJTALK_VENDOR_CACHE`、ダウンロード候補の順に探し、SHA-256 を照合します。
+- Open JTalk と HTS Engine の取得先に Debian を追加しました。ミラーやアーカイブごとの URL も指定できます。
+- アセットを同梱しない場合は辞書と音声モデルの取得を省略します。初回ビルドで GNU Savannah への接続が不要になりました。
+
+### ドキュメント
+
+- README、公開 API 文書、各種ガイドを日本語に統一しました。`:timbre` の実効範囲を -0.55〜0.45 に訂正しました。声質の調整方法に変更はありません。
 
 ## v0.4.0
 

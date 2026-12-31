@@ -28,7 +28,7 @@ OpenJTalk.say("こんにちは")
 ```elixir
 def deps do
   [
-    {:open_jtalk_elixir, "~> 0.4"}
+    {:open_jtalk_elixir, "~> 0.5"}
   ]
 end
 ```
