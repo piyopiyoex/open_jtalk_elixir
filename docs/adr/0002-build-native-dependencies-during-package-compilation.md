@@ -1,84 +1,64 @@
-# ADR 0002: Build native dependencies during package compilation
+# ADR 0002: パッケージのコンパイル時にネイティブ依存関係をビルドする
 
-## Status
+## 状態
 
-Accepted and implemented. Retrospectively recorded on 2026-10-04.
+承認・実装済み。2026-10-04 に遡って記録。
 
-## Context
+## 背景
 
-Open JTalk requires Open JTalk itself, MeCab, and HTS Engine API. Requiring
-users to install each dependency as a system package would expose differences
-between Linux distributions, macOS, CPU architectures, and Nerves toolchains.
+Open JTalk の実行には Open JTalk 本体、MeCab、HTS Engine API が必要です。利用者にそれぞれをシステムパッケージとして導入してもらうと、Linux ディストリビューション、macOS、CPU アーキテクチャ、Nerves ツールチェーンによる違いが表面化します。
 
-Shipping prebuilt binaries for selected environments would instead require the
-project to maintain an expanding platform and ABI matrix.
+一部環境向けのビルド済みバイナリを配布する方法では、対応プラットフォームと ABI の組み合わせが増え続け、プロジェクトで保守する必要があります。
 
-## Decision
+## 判断
 
-Use `elixir_make` to invoke the repository `Makefile`, and build Open JTalk and
-its native dependencies as part of package compilation.
+`elixir_make` からリポジトリの `Makefile` を呼び出し、パッケージのコンパイル時に Open JTalk とネイティブ依存関係をビルドします。
 
-Pin the upstream versions and verify every downloaded source or asset archive
-against a SHA-256 digest before use. The currently pinned native versions are:
+上流のバージョンを固定し、ダウンロードしたソースまたはアセットのアーカイブは使用前に SHA-256 ダイジェストを照合します。現在固定しているネイティブコンポーネントは次のとおりです。
 
-- Open JTalk 1.11;
-- HTS Engine API 1.10.
+- Open JTalk 1.11
+- HTS Engine API 1.10
 
-Open JTalk 1.11 のリンク対象は同梱の `mecab/src/libmecab.a` です。外部 MeCab 0.996 の取得とビルドは不要なため廃止しました。
+Open JTalk 1.11 は同梱の `mecab/src/libmecab.a` をリンクします。このため、外部 MeCab 0.996 の取得とビルドは廃止しました。
 
-Install the resulting executable at `priv/bin/open_jtalk`. Extract upstream
-sources and place Autotools-generated files under `_build/.../obj/`, not in the
-repository source tree. Separate native outputs by target triplet and discard
-incompatible intermediate state when the triplet changes.
+生成した実行ファイルは `priv/bin/open_jtalk` に配置します。上流ソースの展開先と Autotools の生成ファイルは、リポジトリのソースツリーではなく `_build/.../obj/` 以下にします。ネイティブ成果物をターゲットトリプレットごとに分離し、トリプレット変更時は互換性のない中間成果物を破棄します。
 
-Do not include the large upstream archives in the Hex package. Resolve missing
-archives from an explicit local cache or one of their configured download URLs,
-and reuse verified local archives and build outputs on subsequent builds. Every
-cached or downloaded candidate must match the pinned SHA-256 digest.
+大きな上流アーカイブは Hex パッケージに含めません。不足するアーカイブは明示的なローカルキャッシュまたは設定済みのダウンロード URL から取得し、入力に変更がなければ検証済みアーカイブとビルド成果物を再利用します。キャッシュ内のファイルもダウンロードしたファイルも、固定した SHA-256 ダイジェストとの一致を必須とします。
 
-Prepare native sources separately from optional runtime assets. When asset
-bundling is disabled, do not resolve or download the dictionary or voice
-archive. Include the small pinned `config.sub` and `config.guess` compatibility
-files in the package instead of downloading them during the first build.
+ネイティブソースと任意の実行時アセットは別々に準備します。アセットのバンドルを無効にした場合、辞書と音声モデルのアーカイブは解決もダウンロードもしません。初回ビルド時のダウンロードを避けるため、小さく固定版の `config.sub` と `config.guess` をパッケージに含めます。
 
-## Consequences
+## 影響
 
-### Benefits
+### 利点
 
-- Users do not need to install Open JTalk, MeCab, and HTS Engine separately.
-- The project controls the upstream versions used by the build.
-- SHA-256 verification protects the integrity of downloaded inputs.
-- Host builds and cross-compilation use the same build flow.
-- Compatibility handling for old Autotools projects stays inside this
-  package.
-- Removing `_build` resets generated native state.
-- Ordered download candidates reduce dependence on one hosting service.
-- A pre-populated, verified vendor cache supports builds without outbound
-  network access.
-- Disabling bundled assets also removes their download services from the build
-  path.
+- 利用者が Open JTalk、MeCab、HTS Engine を個別に導入する必要がありません。
+- ビルドで使う上流バージョンをプロジェクトで管理できます。
+- SHA-256 検証により、ダウンロード入力の完全性を確認できます。
+- ホストビルドとクロスコンパイルで同じビルド手順を使えます。
+- 古い Autotools への互換処理をこのパッケージ内に保てます。
+- `_build` の削除で生成済みのネイティブ状態を初期化できます。
+- 複数のダウンロード候補により、単一の配布サービスへの依存を減らせます。
+- 検証済みのベンダーキャッシュを事前に用意すれば、外部ネットワークなしでビルドできます。
+- アセットのバンドルを無効にすると、それらの配布元への接続も不要になります。
 
-### Costs
+### コスト
 
-- A fresh build requires a C/C++ toolchain and either a complete local source
-  cache or access to at least one configured source for each required archive.
-- Compilation takes longer than a pure Elixir package.
-- The project must maintain compatibility with old upstream build systems.
-- A first build fails when neither the cache nor any configured source provides
-  the exact pinned bytes.
+- 初回ビルドには C/C++ ツールチェーンと、必要な全ソースアーカイブのローカルキャッシュ、または各アーカイブについて設定済み配布元のいずれかへのアクセスが必要です。
+- 純粋な Elixir パッケージに比べてコンパイルに時間がかかります。
+- 古い上流ビルドシステムとの互換性を保守する必要があります。
+- キャッシュにも設定済み配布元にも固定バイト列がない場合、初回ビルドは失敗します。
 
-## Constraints
+## 制約
 
-- Update the corresponding SHA-256 digest whenever an upstream input changes.
-- Do not treat extracted upstream source as repository source.
-- Do not share host-specific and target-specific native outputs.
-- Keep compatibility handling for old `config.sub` and `config.guess` files
-  explicit.
-- Record a separate ADR before switching to distributed prebuilt binaries.
+- 上流入力を変更する場合は、対応する SHA-256 ダイジェストも更新します。
+- 展開済みの上流ソースをリポジトリ独自のソースとして扱いません。
+- ホスト用とターゲット用のネイティブ成果物を共有しません。
+- 古い `config.sub` と `config.guess` への互換処理を明示して維持します。
+- 配布済みバイナリへ切り替える場合は、別の ADR を記録します。
 
-## References
+## 参考資料
 
-- [Mix project configuration](../../mix.exs)
-- [Native build entry point](../../Makefile)
-- [Vendor preparation](../../scripts/prepare_vendor.sh)
-- [Open JTalk build script](../../scripts/build_openjtalk.sh)
+- [Mix プロジェクト設定](../../mix.exs)
+- [ネイティブビルドの入口](../../Makefile)
+- [ベンダー入力の準備](../../scripts/prepare_vendor.sh)
+- [Open JTalk ビルドスクリプト](../../scripts/build_openjtalk.sh)

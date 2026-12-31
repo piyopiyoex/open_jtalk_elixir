@@ -7,7 +7,7 @@
 
 <!-- MODULEDOC -->
 
-Japanese text-to-speech for Elixir, powered by [Open JTalk](http://open-jtalk.sourceforge.net/).
+Elixir から [Open JTalk](http://open-jtalk.sourceforge.net/) を使って日本語音声を合成します。
 
 ```elixir
 OpenJTalk.say("こんにちは")
@@ -15,15 +15,15 @@ OpenJTalk.say("こんにちは")
 
 <!-- MODULEDOC -->
 
-## Why this package?
+## 特長
 
-- A small Elixir API for speech playback and WAV generation
-- Automatic native builds with pinned, verified Open JTalk dependencies
-- Support for Linux, macOS, and Nerves
+- 音声再生と WAV 生成のためのシンプルな Elixir API
+- バージョンを固定し、検証した依存関係から Open JTalk を自動でビルド
+- Linux、macOS、Nerves に対応
 
-## Installation
+## インストール
 
-Add `open_jtalk_elixir` to your dependencies:
+依存関係に `open_jtalk_elixir` を追加します。
 
 ```elixir
 def deps do
@@ -33,55 +33,52 @@ def deps do
 end
 ```
 
-Then fetch dependencies and compile:
+依存関係を取得し、コンパイルします。
 
 ```bash
 mix deps.get
 mix compile
 ```
 
-The first compile builds the required native components and may download
-verified source and runtime assets. See [Building](docs/building.md) for system
-requirements and the complete build flow.
+初回のコンパイルでは、必要なネイティブコンポーネントをビルドします。ソースや実行時アセットをダウンロードする場合は、使用前に検証します。必要なツールと手順は[ビルドガイド](docs/building.md)を参照してください。
 
-## Quick start
+## クイックスタート
 
 合成には空白だけの文字列を除く UTF-8 の 1 行を渡します。改行、NUL、不正な UTF-8 は `{:error, :invalid_text}`、1022 バイト超または印字可能な ASCII を 1 文字 3 バイトと数えて 1023 バイト超の場合は `{:error, :text_too_long}` を返します。長文は文ごとに分けてください。
 
-Speak text through an available system audio player:
+システムの音声プレーヤーで読み上げます。
 
 ```elixir
 :ok = OpenJTalk.say("こんにちは")
 ```
 
-Generate WAV data in memory:
+WAV データをバイナリで取得します。
 
 ```elixir
 {:ok, wav} = OpenJTalk.to_wav_binary("こんにちは")
 ```
 
-Write a WAV file:
+WAV ファイルに書き出します。
 
 ```elixir
 {:ok, path} = OpenJTalk.to_wav_file("こんにちは", out: "/tmp/greeting.wav")
 ```
 
-`say/2` uses `aplay`, `paplay`, `afplay`, or SoX `play`, depending on what is
-available on the system.
+`say/2` はシステムで利用可能な `aplay`、`paplay`、`afplay`、SoX の `play` のいずれかを使います。
 
-## Main API
+## 主な API
 
-| Function | Purpose |
+| 関数 | 用途 |
 | --- | --- |
-| `OpenJTalk.say/2` | Synthesize and play speech |
-| `OpenJTalk.to_wav_binary/2` | Return synthesized RIFF/WAV bytes |
-| `OpenJTalk.to_wav_file/2` | Write synthesized speech to a WAV file |
-| `OpenJTalk.play_wav_binary/2` | Play existing WAV data |
-| `OpenJTalk.play_wav_file/2` | Play an existing WAV file |
-| `OpenJTalk.Wav.concat_binaries/1` | Concatenate compatible WAV binaries |
-| `OpenJTalk.Wav.concat_files/1` | Concatenate compatible WAV files |
+| `OpenJTalk.say/2` | 音声を合成して再生する |
+| `OpenJTalk.to_wav_binary/2` | 合成した音声を RIFF/WAV バイナリで返す |
+| `OpenJTalk.to_wav_file/2` | 合成した音声を WAV ファイルに書き出す |
+| `OpenJTalk.play_wav_binary/2` | WAV バイナリを再生する |
+| `OpenJTalk.play_wav_file/2` | WAV ファイルを再生する |
+| `OpenJTalk.Wav.concat_binaries/1` | 互換性のある WAV バイナリを結合する |
+| `OpenJTalk.Wav.concat_files/1` | 互換性のある WAV ファイルを結合する |
 
-Compatible WAV data can be joined without re-encoding:
+互換性のある WAV データは再エンコードせずに結合できます。
 
 ```elixir
 {:ok, a} = OpenJTalk.to_wav_binary("一つ目")
@@ -89,53 +86,45 @@ Compatible WAV data can be joined without re-encoding:
 {:ok, merged} = OpenJTalk.Wav.concat_binaries([a, b])
 ```
 
-## Common options
+## 主なオプション
 
 ```elixir
 OpenJTalk.say("こんにちは", rate: 1.1, pitch_shift: 2, gain: 1)
 ```
 
-| Option | Meaning | Default |
+| オプション | 内容 | 既定値 |
 | --- | --- | --- |
-| `:rate` | Speaking speed, clamped to `0.5..2.0` | `1.0` |
-| `:pitch_shift` | Semitone shift, clamped to `-24..24` | `0` |
-| `:timbre` | Voice-color offset, clamped to `-0.8..0.8` | `0.0` |
-| `:gain` | Output gain in dB, clamped to `-20..20` | `0` |
+| `:rate` | 読み上げ速度。範囲は `0.5..2.0` | `1.0` |
+| `:pitch_shift` | 半音単位の音程調整。範囲は `-24..24` | `0` |
+| `:timbre` | 声質の調整。範囲は `-0.8..0.8` | `0.0` |
+| `:gain` | dB 単位の出力ゲイン。範囲は `-20..20` | `0` |
 
-See the [`OpenJTalk` module documentation](https://hexdocs.pm/open_jtalk_elixir/OpenJTalk.html)
-for all options, asset-resolution rules, and runtime errors.
+範囲外の値は上下限に丸めます。すべてのオプション、アセットの検索順、実行時エラーについては [OpenJTalk のモジュール文書](https://hexdocs.pm/open_jtalk_elixir/OpenJTalk.html)を参照してください。
 
 ## Nerves
 
-Nerves is a supported build path. In common cases, add the dependency and
-compile normally for the selected `MIX_TARGET`.
+通常は依存関係に追加し、使用する `MIX_TARGET` を指定してコンパイルします。
 
-The bundled dictionary is about 103 MB uncompressed, so firmware size deserves
-an explicit decision. See [Using with Nerves](docs/nerves.md) for build behavior,
-audio requirements, and external asset configuration.
+同梱辞書は展開すると約 103 MB です。ビルド時の動作、再生に必要なもの、辞書や音声モデルを別途配置する方法は [Nerves での利用](docs/nerves.md)を参照してください。
 
-## Supported platforms and requirements
+## 対応環境と必要なツール
 
-| Build | CI coverage |
+| ビルド環境 | CI の確認範囲 |
 | --- | --- |
-| Linux x86_64 | Host build and tests |
-| Linux aarch64 | Host build and tests |
-| macOS 14 arm64 | Host build and tests |
-| Nerves RPi 4 aarch64 | Cross-compilation |
+| Linux x86_64 | ホストビルドとテスト |
+| Linux aarch64 | ホストビルドとテスト |
+| macOS 15 arm64 | ホストビルドとテスト |
+| Nerves RPi 4 aarch64 | クロスコンパイル |
 
-The project supports Elixir 1.15 and later. Native compilation requires a C/C++
-toolchain, `make`, `curl`, `tar`, and `unzip`. A Hex installation normally
-needs outbound HTTPS access during its first build, but a pre-populated,
-SHA-256-verified vendor cache supports builds without outbound access. See
-[Building](docs/building.md) for details.
+Elixir 1.15 以降に対応します。ネイティブビルドには C/C++ ツールチェーン、`make`、`curl`、`tar`、`unzip` が必要です。Hex から導入した場合、初回ビルドでは通常 HTTPS 接続が必要です。SHA-256 で検証できるアーカイブを事前にキャッシュすると、オフラインでビルドできます。詳細は[ビルドガイド](docs/building.md)を参照してください。
 
-## Documentation
+## ドキュメント
 
-- [HexDocs API reference](https://hexdocs.pm/open_jtalk_elixir)
-- [`OpenJTalk` module documentation](https://hexdocs.pm/open_jtalk_elixir/OpenJTalk.html)
-- [Building and development](docs/building.md)
-- [Using with Nerves](docs/nerves.md)
-- [Architecture Decision Records](https://github.com/piyopiyoex/open_jtalk_elixir/tree/main/docs/adr)
+- [HexDocs API リファレンス](https://hexdocs.pm/open_jtalk_elixir)
+- [OpenJTalk モジュール文書](https://hexdocs.pm/open_jtalk_elixir/OpenJTalk.html)
+- [ビルドと開発](docs/building.md)
+- [Nerves での利用](docs/nerves.md)
+- [設計判断記録](https://github.com/piyopiyoex/open_jtalk_elixir/tree/main/docs/adr)
 
 ## ライセンス
 

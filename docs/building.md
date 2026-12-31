@@ -1,53 +1,39 @@
-# Building
+# ビルド
 
-The normal `mix compile` flow builds a local Open JTalk executable and, by
-default, installs a dictionary and voice under the application `priv/`
-directory.
+通常の `mix compile` では Open JTalk の実行ファイルをビルドし、既定で辞書と音声モデルをアプリケーションの `priv/` 以下に配置します。
 
-## Requirements
+## 必要なもの
 
-The project supports Elixir 1.15 and later. Native compilation requires:
+Elixir 1.15 以降に対応しています。ネイティブコードのコンパイルには次が必要です。
 
-- `gcc` and `g++`, or the target's compatible C/C++ toolchain;
-- `make`;
-- `curl`, unless every required archive is already available locally;
-- `tar`; and
-- `unzip`.
+- `gcc` と `g++`、またはターゲットに対応する C/C++ ツールチェーン
+- `make`
+- `curl`（必要なアーカイブがすべてローカルにある場合は不要）
+- `tar`
+- `unzip`
 
-On macOS, Xcode Command Line Tools provide the compiler and `make`.
+macOS では Xcode Command Line Tools にコンパイラーと `make` が含まれます。
 
-## First build and downloads
+## 初回ビルドとダウンロード
 
-Hex releases do not contain the large upstream source and asset archives. A
-first compile normally requires outbound HTTPS access to SourceForge and
-Debian mirrors. Pinned `config.sub` and `config.guess` files are included in
-the package, so GNU Savannah is not part of the first-build download path.
+Hex パッケージには上流の大きなソース・アセットアーカイブを含めません。初回コンパイルでは通常 SourceForge と Debian ミラーへの HTTPS 接続が必要です。固定版の `config.sub` と `config.guess` をパッケージに含めるため、初回ビルドで GNU Savannah へ接続する必要はありません。
 
-Every downloaded input is pinned and checked against a SHA-256 digest before
-use. Later builds reuse verified archives and native outputs when their inputs
-have not changed.
+ダウンロードする入力はすべてバージョンを固定し、使用前に SHA-256 ダイジェストを照合します。入力に変更がなければ、以降のビルドでは検証済みアーカイブとネイティブ成果物を再利用します。
 
-Each required archive is resolved in this order:
+必要なアーカイブは次の順に解決します。
 
-1. an existing package-local file under `vendor/`;
-2. a same-named file under `OPENJTALK_VENDOR_CACHE`, when configured;
-3. a configured mirror; and
-4. the archive's built-in upstream sources, in order.
+1. パッケージの `vendor/` 以下にある既存ファイル
+2. `OPENJTALK_VENDOR_CACHE` を設定している場合は、そのディレクトリ内の同名ファイル
+3. 設定したミラー
+4. アーカイブごとに設定済みの配布元 URL を指定順に確認
 
-Package-local and cached files are verified before use. A checksum mismatch in
-either location fails immediately so a stale or corrupted local input is not
-hidden by a network fallback. A failed or checksum-invalid download is rejected
-and the next URL is tried. If no candidate succeeds, the error lists the
-artifact, cache path, attempted URLs, and expected digest.
+パッケージ内とキャッシュ内のファイルは使用前に検証します。どちらかでチェックサムが一致しない場合は直ちに失敗し、古いファイルや破損ファイルをネットワーク経由で隠しません。ダウンロード失敗またはチェックサム不一致の場合はその候補を棄却し、次の URL を試します。候補がすべて失敗した場合は、対象、キャッシュパス、試した URL、期待するダイジェストをエラーに示します。
 
-Open JTalk and HTS Engine have SourceForge and Debian candidates by default.
-Other artifacts retain their authoritative upstream source and can gain an
-additional candidate through a mirror or per-artifact URL list.
+Open JTalk と HTS Engine には SourceForge と Debian の候補を既定で設定しています。その他のアーカイブは公式配布元を使い、ミラーまたはアーカイブ別 URL リストで候補を追加できます。
 
-## Build flow
+## ビルドの流れ
 
-`elixir_make` invokes the repository `Makefile`, which coordinates the native
-build:
+`elixir_make` がリポジトリの `Makefile` を呼び出し、ネイティブビルドを調整します。
 
 ```text
 mix compile
@@ -59,59 +45,48 @@ mix compile
 ```
 
 Open JTalk 1.11（同梱の MeCab を含む）と HTS Engine API 1.10 をビルドします。
-Extracted sources and Autotools-generated files stay under
-`_build/.../obj/vendor/`, separate from downloaded inputs in `vendor/`.
+展開したソースと Autotools の生成ファイルは `_build/.../obj/vendor/` に配置し、`vendor/` にあるダウンロード済み入力と分けます。
 
-Native outputs are separated by target triplet. Changing the triplet discards
-incompatible intermediate state rather than reusing host or another target's
-objects.
+ネイティブ成果物はターゲットトリプレットごとに分けます。トリプレットが変わると、ホストや別ターゲットのオブジェクトを再利用せず、互換性のない中間成果物を破棄します。
 
-## Build options
+## ビルドオプション
 
-| Environment variable | Values | Behavior |
+| 環境変数 | 値 | 動作 |
 | --- | --- | --- |
-| `OPENJTALK_BUNDLE_ASSETS` | `0` or `1` | Bundle the dictionary and voice; default `1` |
-| `OPENJTALK_FULL_STATIC` | `0` or `1` | Request fully static CLI linking on Linux targets |
-| `OPENJTALK_VENDOR_CACHE` | directory | Read same-named, SHA-256-verified archives from a local cache before using the network |
-| `OPENJTALK_VENDOR_MIRROR_URL` | base URL | Try `<base URL>/<archive filename>` before the built-in URLs |
+| `OPENJTALK_BUNDLE_ASSETS` | `0` または `1` | 辞書と音声モデルを同梱する。既定値は `1` |
+| `OPENJTALK_FULL_STATIC` | `0` または `1` | Linux ターゲット向けの CLI に完全静的リンクを要求する |
+| `OPENJTALK_VENDOR_CACHE` | ディレクトリ | ネットワークへ接続する前にローカルキャッシュの同名ファイルを探し、SHA-256 を照合する |
+| `OPENJTALK_VENDOR_MIRROR_URL` | ベース URL | 既定の URL より先に `<base URL>/<archive filename>` を試す |
 
-Host builds default to dynamic linking with an executable-relative runtime
-library path. Builds with `MIX_TARGET` set request full static linking by
-default. Full static linking depends on the selected toolchain, including a
-static `libstdc++`, and is not supported for Darwin targets.
+ホストビルドは実行ファイル相対のライブラリパスを使った動的リンクが既定です。`MIX_TARGET` を設定したビルドは完全静的リンクを既定で要求します。完全静的リンクは静的 `libstdc++` など選択したツールチェーンに依存し、Darwin ターゲットには対応しません。
 
-### Mirrors and custom URL lists
+### ミラーと URL リストの指定
 
-An internal or project-maintained mirror can be added without changing pinned
-versions or digests:
+固定バージョンやダイジェストを変えずに、社内またはプロジェクト管理のミラーを追加できます。
 
 ```bash
 export OPENJTALK_VENDOR_MIRROR_URL="https://artifacts.example.com/open_jtalk_elixir/vendor-v1"
 mix compile
 ```
 
-For finer control, these variables accept whitespace-separated, ordered URL
-lists:
+より細かく制御する場合は、次の変数に空白区切りの順序付き URL リストを指定できます。
 
-- `OPENJTALK_OPEN_JTALK_URLS`;
-- `OPENJTALK_HTS_ENGINE_URLS`;
-- `OPENJTALK_DICTIONARY_URLS`; and
-- `OPENJTALK_VOICE_URLS`.
+- `OPENJTALK_OPEN_JTALK_URLS`
+- `OPENJTALK_HTS_ENGINE_URLS`
+- `OPENJTALK_DICTIONARY_URLS`
+- `OPENJTALK_VOICE_URLS`
 
-When one is set, its list replaces the mirror and built-in URLs for that
-artifact. For example:
+変数を設定すると、対象アーカイブではそのリストをミラーおよび組み込み URL の代わりに使います。例を示します。
 
 ```bash
 export OPENJTALK_HTS_ENGINE_URLS="https://mirror.example/hts_engine_API-1.10.tar.gz"
 ```
 
-All candidates must contain the exact pinned bytes; changing a URL does not
-change or bypass SHA-256 verification.
+すべての候補は固定したバイト列と一致する必要があります。URL を変えても SHA-256 検証は変更・回避されません。
 
-### Local cache and offline builds
+### ローカルキャッシュとオフラインビルド
 
-`OPENJTALK_VENDOR_CACHE` is an explicit input cache. Populate it with files
-using these exact names:
+`OPENJTALK_VENDOR_CACHE` は明示的な入力キャッシュです。次の正確なファイル名でアーカイブを配置します。
 
 ```text
 open_jtalk-1.11.tar.gz
@@ -120,47 +95,40 @@ open_jtalk_dic_utf_8-1.11.tar.gz
 MMDAgent_Example-1.8.zip
 ```
 
-Then point the build at it:
+キャッシュのパスを指定してビルドします。
 
 ```bash
 export OPENJTALK_VENDOR_CACHE="$HOME/.cache/open_jtalk_elixir"
 mix compile
 ```
 
-The build copies and verifies cached files; it never silently trusts them. A
-fully populated cache permits preparation without outbound access. When
-`OPENJTALK_BUNDLE_ASSETS=0`, only the two native source archives are needed,
-and the dictionary and MMDAgent archive are neither resolved nor downloaded.
-The cache is read-only from the build's perspective, so CI or provisioning
-logic remains responsible for populating it.
+ビルドはキャッシュ内のファイルをコピーして検証するため、無条件には信頼しません。必要なファイルをすべて入れたキャッシュを使えば、外部接続なしで準備できます。`OPENJTALK_BUNDLE_ASSETS=0` の場合はネイティブソースアーカイブ 2 件だけが必要で、辞書と MMDAgent アーカイブは解決もダウンロードもしません。ビルドからキャッシュには書き込まないため、CI やプロビジョニング側で事前に用意してください。
 
-## Runtime outputs
+## ビルド成果物
 
-Compilation installs:
+コンパイルすると次のファイルが配置されます。
 
-- `priv/bin/open_jtalk`;
-- `priv/lib/` when runtime libraries are needed;
-- `priv/dictionary/sys.dic` when assets are bundled; and
-- `priv/voices/mei_normal.htsvoice` when assets are bundled.
+- `priv/bin/open_jtalk`
+- `priv/lib/`（共有ライブラリが必要な場合）
+- `priv/dictionary/sys.dic`（アセット同梱時）
+- `priv/voices/mei_normal.htsvoice`（アセット同梱時）
 
-Removing `_build` resets generated native state. `mix clean` invokes the
-project's native clean target for the active build.
+`_build` を削除すると生成済みのネイティブ状態が初期化されます。`mix clean` は現在のビルドに対してネイティブの clean ターゲットを呼び出します。
 
-## Tested combinations
+## 検証済みの組み合わせ
 
-CI covers:
+CI では次の組み合わせを確認します。
 
-- Elixir 1.15 / OTP 26 on Linux x86_64;
-- Elixir 1.19 / OTP 28 on Linux x86_64 and aarch64;
-- Elixir 1.19 / OTP 28 on macOS 14 arm64; and
-- an aarch64 RPi 4 cross-build.
+- Linux x86_64 で Elixir 1.15 / OTP 26
+- Linux x86_64 と aarch64 で Elixir 1.19 / OTP 28
+- macOS 15 arm64 で Elixir 1.19 / OTP 28
+- Raspberry Pi 4 向け aarch64 クロスコンパイル
 
-Other compatible Elixir, OTP, OS, and target combinations may work but are not
-part of the CI matrix.
+その他の互換性がある Elixir、OTP、OS、ターゲットでも動作する可能性はありますが、CI の対象には含まれません。
 
-## Development checks
+## 開発時のチェック
 
-Run the same checks used by CI before submitting changes:
+変更を提出する前に、CI と同じチェックを実行します。
 
 ```bash
 mix format --check-formatted
@@ -172,13 +140,10 @@ MIX_ENV=lint mix credo --all --strict --format=oneline
 mix test
 ```
 
-Audio playback tests are excluded by default because they require a supported
-system player. Enable them with:
+音声再生テストは対応するシステムプレーヤーが必要なため、既定では除外します。次のコマンドで有効にします。
 
 ```bash
 OPENJTALK_AUDIO_TESTS=1 mix test
 ```
 
-Maintainers should also follow the repository-only
-[release checklist](https://github.com/piyopiyoex/open_jtalk_elixir/blob/main/RELEASE.md)
-when publishing a package.
+リリース時はメンテナー向けの[リリースチェックリスト](https://github.com/piyopiyoex/open_jtalk_elixir/blob/main/RELEASE.md)に従ってください。

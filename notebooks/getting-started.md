@@ -1,4 +1,4 @@
-# OpenJTalk - Getting Started
+# OpenJTalk 入門
 
 ```elixir
 Mix.install([
@@ -7,30 +7,23 @@ Mix.install([
 ])
 ```
 
-## Introduction
+## 概要
 
-`open_jtalk_elixir` is a wrapper around [Open JTalk](https://open-jtalk.sp.nitech.ac.jp/), a Japanese text-to-speech engine.
-It lets you synthesize Japanese speech from Elixir, save it as a WAV file, or play it directly on your system.
+`open_jtalk_elixir` は日本語音声合成エンジン [Open JTalk](https://open-jtalk.sp.nitech.ac.jp/) の Elixir ラッパーです。このノートブックでは、読み上げ、WAV ファイルへの保存、声の調整、WAV の結合を試します。
 
-This notebook walks you through the basics — from generating simple phrases to customizing speech and combining WAVs for personalized messages.
+再生には macOS の `afplay`、Linux の `aplay` または `paplay`、SoX の `play` のいずれかが必要です。
 
-You need a system audio player: `afplay` (macOS), `aplay` or `paplay` (Linux), or SoX's `play`.
-
-## Quick smoke test
-
-Let’s begin with a quick test to see if everything works:
+## 再生を確認する
 
 ```elixir
 OpenJTalk.say("元氣ですか、元氣があればなんでもできる")
 ```
 
-If you hear a voice, you’re all set!
+音声が聞こえれば、システムのプレーヤーで再生できています。
 
-This uses your system’s audio player to speak directly, without writing to a file.
+## WAV ファイルに保存する
 
-## Save speech to a WAV file
-
-Sometimes, you’ll want to save speech output as a file — for reuse, sharing, or offline playback.
+後で再生したり共有したりする場合は、合成した音声を WAV ファイルに保存します。
 
 ```elixir
 {:ok, path} = OpenJTalk.to_wav_file("ファイルに保存します。", out: "/tmp/hello.wav")
@@ -38,12 +31,11 @@ Sometimes, you’ll want to save speech output as a file — for reuse, sharing,
 path
 ```
 
-This creates a standard WAV file on disk.
-You can inspect it, open it in an editor, or play it using any audio tool.
+保存したファイルは、音声プレーヤーや音声編集ソフトで開けます。
 
-## In-memory WAV bytes & playback
+## WAV をバイナリで取得して再生する
 
-If you don’t need to persist audio to disk, you can keep everything in memory:
+ファイルとして保存する必要がない場合は、WAV データをバイナリで受け取れます。
 
 ```elixir
 {:ok, wav} = OpenJTalk.to_wav_binary("メモリー上のWAVを再生します。")
@@ -51,38 +43,32 @@ If you don’t need to persist audio to disk, you can keep everything in memory:
 byte_size(wav)
 ```
 
-This gives you raw binary WAV data, which is ideal for piping into another process or storing temporarily.
+取得したデータは別の処理へ渡すことも、一時的にメモリに保持することもできます。
 
-## Tweak the voice
+## 声を調整する
 
-You can customize speech output using synthesis options like speed, pitch, timbre, and volume.
+合成時に読み上げ速度、音程、声質、出力ゲインを指定できます。
 
 ```elixir
 {:ok, wav} = OpenJTalk.to_wav_binary("少しゆっくり、低めの声で。", rate: 0.8, pitch_shift: -5)
 OpenJTalk.play_wav_binary(wav)
 ```
 
-A few useful parameters:
+- `:rate` は読み上げ速度（0.5〜2.0）
+- `:pitch_shift` は半音単位の音程調整（−24〜24）
+- `:timbre` は声質の調整（−0.8〜0.8）
+- `:gain` は dB 単位の出力ゲイン（−20〜20）
 
-* `:rate` – Speech speed (0.5–2.0)
-* `:pitch_shift` – Pitch shift in semitones (-24 to 24)
-* `:timbre` – Voice color (-0.8 to 0.8)
-* `:gain` – Volume adjustment in dB (-20 to 20)
+## WAV を結合する
 
-These let you fine-tune how expressive or robotic the voice sounds.
-
-## Concatenate WAVs
-
-For dynamic scenarios like notifications or barcode reading, it’s helpful to join multiple WAVs together.
-
-We’ll create a personalized greeting by asking for a name and combining speech clips.
+通知などで文の一部だけが変わる場合は、複数の WAV を結合できます。ここでは入力した名前に合わせて挨拶を作ります。
 
 ```elixir
 OpenJTalk.say("お名前を入力してください")
-name_input = Kino.Input.text("Name")
+name_input = Kino.Input.text("名前")
 ```
 
-Once we have the name, we can synthesize two parts and merge them:
+名前を受け取ったら、名前の部分と挨拶の部分を別々に合成し、結合します。
 
 ```elixir
 name =
@@ -98,12 +84,4 @@ name =
 OpenJTalk.play_wav_binary(merged_wav)
 ```
 
-This lets you build custom speech without re-generating entire phrases every time — just reuse building blocks.
-
-## You’re ready to explore more!
-
-That’s it for the basics — you’ve now spoken Japanese text from Elixir, customized the voice, and even built a dynamic greeting using concatenated WAVs.
-
-To dive deeper, checkout the [offcial documentation](https://hexdocs.pm/open_jtalk_elixir).
-
-You now have everything you need to make your Elixir app talk — in fluent, expressive Japanese 🎉
+この方法なら、固定の音声を保存しておき、変わる部分だけを合成できます。さらに詳しい使い方は [HexDocs](https://hexdocs.pm/open_jtalk_elixir) を参照してください。

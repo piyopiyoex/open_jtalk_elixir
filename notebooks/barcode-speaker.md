@@ -1,4 +1,4 @@
-# OpenJTalk - Barcode Speaker
+# OpenJTalk でバーコードを読み上げる
 
 ```elixir
 Mix.install([
@@ -6,29 +6,21 @@ Mix.install([
 ])
 ```
 
-## Introduction
+## 概要
 
-This notebook demonstrates a practical Open JTalk technique for reading numeric barcodes by caching digit WAVs (0–9) and then concatenating them for playback.
+0〜9 の読み上げをそれぞれ WAV にしてメモリに保存し、バーコードの数字の並びに合わせて結合・再生します。
 
-This approach is far more efficient than synthesizing an entire barcode every time.
-
-## Quick smoke test
-
-Let’s begin with a quick test to see if everything works:
+## 再生を確認する
 
 ```elixir
 OpenJTalk.say("元氣ですか、元氣があればなんでもできる")
 ```
 
-If you hear a voice, you’re all set!
+音声が聞こえれば、次に進めます。
 
-## Why cache digit WAVs?
+## 数字ごとの WAV を再利用する
 
-Barcodes like `"4901234567890"` are just long strings of digits.
-Synthesizing the entire number every time is wasteful — the pronunciation of each digit never changes.
-
-A better way is to synthesize each digit once, store those short WAVs in memory, and concatenate them on demand.
-This makes playback instant, consistent, and fully offline.
+`"4901234567890"` のような数字列では、各桁の読み上げを繰り返し使えます。各数字を一度だけ合成し、短い WAV としてキャッシュします。
 
 ```elixir
 digit_wav_lookup =
@@ -40,7 +32,7 @@ digit_wav_lookup =
   end)
 ```
 
-Now you can easily “speak” any number by concatenating cached clips:
+数字ごとに WAV を取り出し、入力順に結合して再生します。
 
 ```elixir
 barcode = "4901234567890"
@@ -54,17 +46,11 @@ barcode = "4901234567890"
 OpenJTalk.play_wav_binary(merged)
 ```
 
-On a typical laptop, the speed gain from caching may seem modest.
-But on resource-constrained devices — such as those running Nerves — the improvement is dramatic.
-What once took seconds can now be played back almost instantly, simply by skipping repeated synthesis.
+キャッシュを準備しておくと、読み上げるたびに合成処理を実行せずに済みます。特に Nerves などのリソースが限られた機器で処理量を抑えられます。
 
-## DigitSpeaker: a tiny barcode speaker
+## DigitSpeaker にまとめる
 
-Let’s wrap everything into a single module that:
-
-* Synthesizes digits `0–9` in parallel
-* Caches their WAVs using `:persistent_term`
-* Reads any barcode by joining and playing the cached audio
+次のモジュールは 0〜9 の音声を並行で合成し、WAV を `:persistent_term` にキャッシュします。読み上げ時は入力から数字のみを取り出し、対応する WAV を結合します。
 
 ```elixir
 defmodule SampleApp.DigitSpeaker do
@@ -125,15 +111,10 @@ defmodule SampleApp.DigitSpeaker do
 end
 ```
 
-Now, give it a try:
+サンプルのバーコードを読み上げます。
 
 ```elixir
 SampleApp.DigitSpeaker.speak_barcode("4901234567890")
 ```
 
-This runs entirely offline, plays instantly, and avoids re-synthesizing digits each time.
-Once the WAV cache is built, it’s just fast binary concatenation and playback.
-
-## Done!
-
-You now have a fast, reusable barcode speaker with OpenJTalk 🎉 
+必要な辞書と音声モデルがそろっていればオフラインで利用できます。初回の合成後はキャッシュした WAV を結合して再生します。

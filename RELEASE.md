@@ -1,17 +1,16 @@
-# Release checklist
+# リリースチェックリスト
 
-Use this checklist from a clean branch based on `main`.
+`main` を基点にしたクリーンなブランチで作業します。
 
-- [ ] `just check-license` を実行し、[配布物の確認手順](docs/license-compliance.md) に従って表示を確認する。
+## 準備
 
-## Prepare
-
-1. Update `@version` in `mix.exs`.
-2. Add the release notes to `CHANGELOG.md`.
-3. Confirm that dependency and upstream archive changes are intentional.
-4. Run the same checks as CI:
+1. `mix.exs` の `@version` を更新します。
+2. `CHANGELOG.md` にリリースノートを追加します。
+3. 依存関係と上流アーカイブの変更内容を確認します。
+4. CI と同じチェックを実行します。
 
    ```bash
+   just check-license
    mix format --check-formatted
    shellcheck -x scripts/*.sh
    MIX_ENV=lint mix compile --warnings-as-errors
@@ -20,38 +19,30 @@ Use this checklist from a clean branch based on `main`.
    mix test
    ```
 
-5. Generate the documentation and treat warnings as failures:
+5. 警告をエラーとしてドキュメントを生成します。
 
    ```bash
    MIX_ENV=docs mix docs --warnings-as-errors
    ```
 
-## Verify the package
+## パッケージの確認
 
-Build and inspect the exact payload that Hex will receive:
+Hex に公開する内容をビルドして展開し、確認します。
 
 ```bash
 MIX_ENV=docs mix hex.build
 MIX_ENV=docs mix hex.build --unpack --output tmp/hex-package
 ```
 
-Confirm that the unpacked package contains `lib/`, `scripts/`, `Makefile`, and
-`vendor/config/`. The large upstream archives should not be present. Compile
-the unpacked package in a clean environment to exercise archive downloading,
-the native build, and asset installation.
+展開したパッケージに `lib/`、`scripts/`、`Makefile`、`vendor/config/`、`LICENSES/`、`NOTICE`、`REUSE.toml` が含まれることを確認します。大きな上流アーカイブは含めません。展開したパッケージをクリーンな環境でコンパイルし、アーカイブ取得、ネイティブビルド、アセット導入を確認します。
 
-## Publish
+## 公開
 
-1. Commit the version and changelog changes using the existing release commit
-   style, for example `v0.4.0 release`.
-2. Merge the release commit into `main` and update the local `main` branch.
-3. Run `mix hex.user whoami` to confirm Hex authentication. Publishing prompts
-   for a two-factor authentication code, so run it from an interactive shell.
-4. Create the matching annotated Git tag on the merged release commit.
-5. Run `MIX_ENV=docs mix hex.publish` and review the package contents before
-   confirming. Keep the explicit environment so ExDoc is available.
-6. Verify the package and versioned HexDocs page, then push the tag.
-7. Create a GitHub Release from the tag, use the matching `CHANGELOG.md` entry
-   as its notes, and mark it as the latest release.
-8. Verify that Hex lists the new version as latest, the versioned HexDocs page
-   loads, the GitHub Release is published, and CI passes for the release commit.
+1. 既存のリリースコミット形式（例 `v0.4.0 release`）でバージョンと変更履歴をコミットします。
+2. リリースコミットを `main` にマージし、ローカルの `main` を更新します。
+3. `mix hex.user whoami` で Hex 認証を確認します。公開時は二要素認証コードの入力が必要なため、対話シェルから実行します。
+4. マージ済みリリースコミットに対応する注釈付き Git タグを作成します。
+5. `MIX_ENV=docs mix hex.publish` を実行し、確認前にパッケージ内容を見直します。ExDoc を使えるよう、環境を明示します。
+6. パッケージとバージョン付き HexDocs ページを確認してからタグを push します。
+7. タグから GitHub Release を作り、該当バージョンの `CHANGELOG.md` をリリースノートにして最新版に設定します。
+8. Hex の最新版、HexDocs、GitHub Release、リリースコミットの CI 成功を確認します。

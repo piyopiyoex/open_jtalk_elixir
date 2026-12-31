@@ -1,72 +1,64 @@
-# ADR 0001: Run Open JTalk as an external CLI
+# ADR 0001: Open JTalk を外部 CLI として実行する
 
-## Status
+## 状態
 
-Accepted and implemented. Retrospectively recorded on 2026-10-04.
+承認・実装済み。2026-10-04 に遡って記録。
 
-## Context
+## 背景
 
-`open_jtalk_elixir` is a thin Elixir wrapper around Open JTalk. Open JTalk is
-implemented primarily in native C and C++ code. Elixir could integrate with it
-through a NIF or custom native binding, or it could invoke the existing
-`open_jtalk` command as an external process.
+`open_jtalk_elixir` は Open JTalk を利用する薄い Elixir ラッパーです。Open JTalk の大部分は C/C++ で実装されています。Elixir から利用するには、NIF や独自のネイティブバインディングを用意する方法と、既存の `open_jtalk` コマンドを外部プロセスとして実行する方法があります。
 
-The library prioritizes:
+このライブラリでは次を重視します。
 
-- preserving the behavior of the upstream Open JTalk implementation;
-- keeping the boundary between BEAM and native code small;
-- using the same basic architecture on Linux, macOS, and Nerves;
-- avoiding maintenance of a separate binding to Open JTalk internals;
-- isolating native failures from BEAM memory; and
-- favoring a simple design that remains stable over time.
+- 上流 Open JTalk の動作を保つ
+- BEAM とネイティブコードの境界を小さくする
+- Linux、macOS、Nerves で基本設計を共通化する
+- Open JTalk の内部 API に対する独自バインディングの保守を避ける
+- ネイティブコードの障害が BEAM のメモリに影響する可能性を抑える
+- 長期的に安定する単純な設計にする
 
-## Decision
+## 判断
 
-Run the `open_jtalk` CLI as an external process instead of linking Open JTalk
-directly into BEAM.
+Open JTalk を BEAM に直接リンクせず、`open_jtalk` CLI を外部プロセスとして実行します。
 
-The Elixir layer is responsible for:
+Elixir 側は次の処理を担当します。
 
-- resolving the executable, dictionary, and voice;
-- translating Elixir options into command-line arguments;
-- managing temporary text and WAV files;
-- converting command exits and timeouts into Elixir return values; and
-- providing Elixir-oriented helpers for WAV handling and playback.
+- 実行ファイル、辞書、音声モデルの解決
+- Elixir のオプションからコマンドライン引数への変換
+- 一時テキストファイルと WAV ファイルの管理
+- コマンドの終了結果とタイムアウトの Elixir 戻り値への変換
+- WAV 処理と再生の Elixir 向けヘルパー
 
-Use `MuonTrap` to execute external commands. Keep `OpenJTalk.Command` as the
-small, replaceable boundary around command execution. A NIF is not part of the
-standard execution path.
+外部コマンドの実行には `MuonTrap` を使います。`OpenJTalk.Command` はコマンド実行を包む小さな差し替え可能な境界として維持します。NIF は標準の実行経路に含めません。
 
-## Consequences
+## 影響
 
-### Benefits
+### 利点
 
-- The wrapper reuses the established Open JTalk CLI behavior.
-- It does not depend strongly on Open JTalk's internal C APIs.
-- Native faults are less likely to affect BEAM memory directly.
-- Linux, macOS, and Nerves can share one Elixir API and execution model.
-- Tests can replace the command runner at a narrow boundary.
-- The wrapper remains small.
+- 実績のある Open JTalk CLI の動作を再利用できます。
+- Open JTalk 内部の C API への依存を抑えられます。
+- ネイティブ障害が BEAM のメモリに直接影響する可能性を低減できます。
+- Linux、macOS、Nerves で Elixir API と実行モデルを共通化できます。
+- テストでは狭い境界でコマンドランナーを差し替えられます。
+- ラッパーを小さく保てます。
 
-### Costs
+### コスト
 
-- Each synthesis starts an external process.
-- Open JTalk's file-oriented CLI requires a temporary text input and, for
-  in-memory or immediate playback APIs, a temporary WAV output.
-- Internal Open JTalk APIs are unavailable through this interface.
-- The CLI argument contract becomes a compatibility boundary.
+- 合成のたびに外部プロセスを起動します。
+- ファイルを使う CLI のため、一時テキスト入力と、メモリ取得 API または即時再生 API 用の一時 WAV 出力が必要です。
+- このインターフェースから Open JTalk 内部 API は利用できません。
+- CLI の引数仕様が互換性上の境界になります。
 
-## Constraints
+## 制約
 
-- Reconsider this decision before adding a direct binding to Open JTalk's C
-  API.
-- Keep `OpenJTalk.Command` narrow.
-- Handle exit status, output, and timeout results explicitly.
-- Do not move native synthesis into BEAM without a measured need.
+- Open JTalk の C API への直接バインディングを追加する前に、この判断を再検討します。
+- `OpenJTalk.Command` の責務を小さく保ちます。
+- 終了ステータス、出力、タイムアウトを明示的に処理します。
+- 測定に基づく必要性がない限り、ネイティブ合成を BEAM 内へ移しません。
 
-## References
+## 参考資料
 
-- [Public API](../../lib/open_jtalk.ex)
-- [Command boundary](../../lib/open_jtalk/command.ex)
-- [Synthesis command construction](../../lib/open_jtalk/synth.ex)
-- [Project README](../../README.md)
+- [公開 API](../../lib/open_jtalk.ex)
+- [コマンド実行の境界](../../lib/open_jtalk/command.ex)
+- [合成コマンドの組み立て](../../lib/open_jtalk/synth.ex)
+- [プロジェクト README](../../README.md)
